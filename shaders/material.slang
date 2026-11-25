@@ -2,6 +2,7 @@ module material;
 import ray;
 import hitRecord;
 import random;
+import constants;
 
 namespace Lambertian {
     bool scatter(Ray in, HitRecord rec, inout float3 attenuation, inout Ray scattered, inout Random rand) {
@@ -14,6 +15,11 @@ namespace Lambertian {
         scattered = {rec.point, scatterDir, in.time};
         attenuation = rec.material.texture.sample(rec.uv, rec.point);
         return true;
+    }
+
+    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
+        float cosTheta = dot(rec.normal, normalize(scattered.direction));
+        return cosTheta < 0 ? 0 : cosTheta/PI;
     }
 };
 
@@ -81,6 +87,26 @@ public bool scatter(Ray ray,
     if (rec.material.type == MaterialType::Isotropic) {
         return Isotropic::scatter(ray, rec, attenuation, scattered, rand);
     }
+
+    return false;
+}
+
+public float scatterPDF(Ray ray, HitRecord rec, inout Ray scattered) {
+    if (rec.material.type == MaterialType::Lambertian) {
+        return Lambertian::scatterPDF(ray, rec, scattered);
+    }
+
+    // if (rec.material.type == MaterialType::Metal) {
+    //     return Metal::scatter(ray, rec, attenuation, scattered, rand);
+    // }
+
+    // if (rec.material.type == MaterialType::Dielectric) {
+    //     return Dielectric::scatter(ray, rec, attenuation, scattered, rand);
+    // }
+
+    // if (rec.material.type == MaterialType::Isotropic) {
+    //     return Isotropic::scatter(ray, rec, attenuation, scattered, rand);
+    // }
 
     return false;
 }
