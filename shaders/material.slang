@@ -108,7 +108,7 @@ public float scatterPDF(Ray ray, HitRecord rec, inout Ray scattered) {
     //     return Isotropic::scatter(ray, rec, attenuation, scattered, rand);
     // }
 
-    return false;
+    return 0.0;
 }
 
 public float3 emitted(HitRecord rec) {
