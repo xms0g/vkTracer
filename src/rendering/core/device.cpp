@@ -343,8 +343,8 @@ void Device::createShaderStorageBuffers() {
 	std::vector<GPUQuad> gpuQuads;
 	std::vector<GPUVolume> gpuVolumes;
 
-	const auto& [bvh, sphereCount, quadCount, volumeCount, bvhNodeCount] = Scene::buildScene();
-	const vk::DeviceSize bvhBufferSize = sizeof(GPUBVHNode) * bvhNodeCount;
+	const auto& [bvh, sphereCount, quadCount, volumeCount] = Scene::buildScene();
+	const vk::DeviceSize bvhBufferSize = sizeof(GPUBVHNode) * bvh->count();
 	const vk::DeviceSize sphereBufferSize = sizeof(GPUSphere) * sphereCount;
 	const vk::DeviceSize quadBufferSize = sizeof(GPUQuad) * quadCount;
 	const vk::DeviceSize volumeBufferSize = sizeof(GPUVolume) * volumeCount;
