@@ -74,18 +74,19 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
 
         Ray scattered;
         float3 matAtten;
+        float pdfVal;
         float3 emission = emitted(rec);
 
         radiance += throughput * emission;
 
-        if (!scatter(r, rec, matAtten, scattered, rand)) {
+        if (!scatter(r, rec, matAtten, scattered, pdfVal, rand)) {
             return radiance;
         }
 
         float scatteringPDF = scatterPDF(r, rec, scattered);
-        float pdfVal = scatteringPDF;
+        pdfVal = scatteringPDF;
 
-        if (pdfVal <= 0.0)
+        if (pdfVal == 0.0)
             break;
 
         throughput *= matAtten * (scatteringPDF / pdfVal);

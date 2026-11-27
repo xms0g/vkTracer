@@ -3,28 +3,37 @@ import ray;
 import hitRecord;
 import random;
 import constants;
+import onb;
 
 namespace Lambertian {
-    bool scatter(Ray in, HitRecord rec, inout float3 attenuation, inout Ray scattered, inout Random rand) {
-        float3 scatterDir = rec.normal + rand.randomUnitVector();
+    bool scatter(Ray in,
+                HitRecord rec, 
+                inout float3 attenuation, 
+                inout Ray scattered, 
+                inout float pdf, 
+                inout Random rand) {
+        ONB uvw = {rec.normal};
+        float3 scatterDir = uvw.transform(rand.randomCosineDirection());
 
-        // Return true if the vector is close to zero in all dimensions.
-        if (fabs(scatterDir.x) < 1e-8 && fabs(scatterDir.y) < 1e-8 && fabs(scatterDir.z) < 1e-8) {
-            scatterDir = rec.normal;
-        }
-        scattered = {rec.point, scatterDir, in.time};
+        scattered = {rec.point, normalize(scatterDir), in.time};
         attenuation = rec.material.texture.sample(rec.uv, rec.point);
+        pdf = dot(uvw.w, scattered.direction) / PI;
         return true;
     }
 
     float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
         float cosTheta = dot(rec.normal, normalize(scattered.direction));
-        return cosTheta < 0 ? 0 : cosTheta/PI;
+        return max(0.0, cosTheta) / PI;
     }
 };
 
 namespace Metal {
-    bool scatter(Ray in, HitRecord rec, inout float3 attenuation, inout Ray scattered, inout Random rand) {
+    bool scatter(Ray in,
+                HitRecord rec, 
+                inout float3 attenuation, 
+                inout Ray scattered, 
+                inout float pdf, 
+                inout Random rand) {
         float fuzz = min(rec.material.fuzz, 1.0);
         float3 reflected = reflect(in.direction, rec.normal);
         reflected = normalize(reflected) + (fuzz * rand.randomUnitVector());
@@ -32,10 +41,19 @@ namespace Metal {
         attenuation = rec.material.texture.sample(rec.uv, rec.point);
         return (dot(scattered.direction, rec.normal) > 0);
     }
+
+    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
+        return 1.0;
+    }
 };
 
 namespace Dielectric {
-    bool scatter(Ray in, HitRecord rec, inout float3 attenuation, inout Ray scattered, inout Random rand) {
+    bool scatter(Ray in,
+                HitRecord rec, 
+                inout float3 attenuation, 
+                inout Ray scattered, 
+                inout float pdf, 
+                inout Random rand) {
         attenuation = {1.0, 1.0, 1.0};
         float ri = rec.frontFace ? (1.0/rec.material.refractionIndex) : rec.material.refractionIndex;
         float3 unitDir = normalize(in.direction);
@@ -52,6 +70,10 @@ namespace Dielectric {
         return true;
     }
 
+    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
+        return 1.0;
+    }
+
     float reflectance(float cosine, float refractionIndex) {
         float r0 = (1 - refractionIndex) / (1 + refractionIndex);
         r0 = r0 * r0;
@@ -60,10 +82,20 @@ namespace Dielectric {
 }
 
 namespace Isotropic {
-    bool scatter(Ray in, HitRecord rec, inout float3 attenuation, inout Ray scattered, inout Random rand) {
+    bool scatter(Ray in,
+                HitRecord rec, 
+                inout float3 attenuation, 
+                inout Ray scattered, 
+                inout float pdf, 
+                inout Random rand) {
         scattered = {rec.point, rand.randomUnitVector(), in.time};
         attenuation = rec.material.texture.sample(rec.uv, rec.point);
+        pdf = 1 / (4 * PI);
         return true;
+    }
+
+    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
+        return 1 / (4 * PI);
     }
 }
 
@@ -71,21 +103,22 @@ public bool scatter(Ray ray,
                     HitRecord rec,
                     inout float3 attenuation,
                     inout Ray scattered,
+                    inout float pdf, 
                     inout Random rand) {
     if (rec.material.type == MaterialType::Lambertian) {
-        return Lambertian::scatter(ray, rec, attenuation, scattered, rand);
+        return Lambertian::scatter(ray, rec, attenuation, scattered, pdf, rand);
     }
 
     if (rec.material.type == MaterialType::Metal) {
-        return Metal::scatter(ray, rec, attenuation, scattered, rand);
+        return Metal::scatter(ray, rec, attenuation, scattered, pdf, rand);
     }
 
     if (rec.material.type == MaterialType::Dielectric) {
-        return Dielectric::scatter(ray, rec, attenuation, scattered, rand);
+        return Dielectric::scatter(ray, rec, attenuation, scattered, pdf, rand);
     }
 
     if (rec.material.type == MaterialType::Isotropic) {
-        return Isotropic::scatter(ray, rec, attenuation, scattered, rand);
+        return Isotropic::scatter(ray, rec, attenuation, scattered, pdf, rand);
     }
 
     return false;
@@ -96,17 +129,17 @@ public float scatterPDF(Ray ray, HitRecord rec, inout Ray scattered) {
         return Lambertian::scatterPDF(ray, rec, scattered);
     }
 
-    // if (rec.material.type == MaterialType::Metal) {
-    //     return Metal::scatter(ray, rec, attenuation, scattered, rand);
-    // }
+    if (rec.material.type == MaterialType::Metal) {
+        return Metal::scatterPDF(ray, rec, scattered);
+    }
 
-    // if (rec.material.type == MaterialType::Dielectric) {
-    //     return Dielectric::scatter(ray, rec, attenuation, scattered, rand);
-    // }
+    if (rec.material.type == MaterialType::Dielectric) {
+        return Dielectric::scatterPDF(ray, rec, scattered);
+    }
 
-    // if (rec.material.type == MaterialType::Isotropic) {
-    //     return Isotropic::scatter(ray, rec, attenuation, scattered, rand);
-    // }
+    if (rec.material.type == MaterialType::Isotropic) {
+        return Isotropic::scatterPDF(ray, rec, scattered);
+    }
 
     return 0.0;
 }
