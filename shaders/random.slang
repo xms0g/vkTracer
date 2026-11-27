@@ -1,4 +1,5 @@
 module random;
+import constants;
 __include "rng";
 
 public struct Random {
@@ -51,6 +52,19 @@ public struct Random {
         }
 
         return -onUnitSphere;
+    }
+
+    [mutating]
+    public float3 randomCosineDirection() {
+        float r1 = random();
+        float r2 = random();
+
+        float phi = 2*PI*r1;
+        float x = cos(phi) * sqrt(r2);
+        float y = sin(phi) * sqrt(r2);
+        float z = sqrt(1-r2);
+
+        return float3(x, y, z);
     }
 
     [mutating]
