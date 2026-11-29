@@ -353,14 +353,13 @@ void Device::createShaderStorageBuffers() {
 	std::array<Buffer, bufferSizes.size()> stagingBuffers;
 
 	for (uint32_t i = 0; i < stagingBuffers.size(); ++i) {
-		stagingBuffers[i] =
-				Buffer{
-					bufferSizes[i],
-					mDevice,
-					mPhysicalDevice,
-					vk::BufferUsageFlagBits::eTransferSrc,
-					vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
-				};
+		stagingBuffers[i] = Buffer{
+			bufferSizes[i],
+			mDevice,
+			mPhysicalDevice,
+			vk::BufferUsageFlagBits::eTransferSrc,
+			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
+		};
 	}
 
 	mShaderStorageBuffers.clear();
@@ -431,7 +430,8 @@ void Device::createShaderStorageBuffers() {
 		copyDataToBuffer(gpuVolumes.data(), volumeStagingBuffer, volumeSSBO, volumeBufferSize);
 		copyDataToBuffer(gpuBVH.data(), bvhStagingBuffer, bvhSSBO, bvhBufferSize);
 
-		mShaderStorageBufferAddresses[i] = bvhAddress;
+		mBVHAddresses[i] = bvhAddress;
+		mLightAddresses[i] = BVHNode::getLightAddress();
 	}
 }
 
@@ -684,7 +684,8 @@ void Device::recordComputeCommandBuffer() {
 		vk::ShaderStageFlagBits::eCompute,
 		0,
 		ComputePushConstants{
-			.bufferAddress = mShaderStorageBufferAddresses[mFrameIndex],
+			.bvhAddress = mBVHAddresses[mFrameIndex],
+			.lightAddress = mLightAddresses[mFrameIndex],
 			.currentTile = mCurrentTiles[mFrameIndex],
 			.resolution = glm::vec4(WIDTH, HEIGHT, 0, 0),
 			.camCenter = glm::vec4(mCamera.center(), 0.0f),

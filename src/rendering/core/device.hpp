@@ -101,7 +101,8 @@ private:
 	static bool checkDeviceSuitable(const vk::raii::PhysicalDevice& phyDevice);
 
 	struct ComputePushConstants {
-		uint64_t bufferAddress;
+		uint64_t bvhAddress;
+		uint64_t lightAddress;
 		uint32_t currentTile;
 		alignas(16) glm::vec4 resolution;
 		alignas(16) glm::vec4 camCenter;
@@ -137,7 +138,8 @@ private:
 	std::array<Image, MAX_FRAMES_IN_FLIGHT> mShaderStorageImages{};
 	std::vector<Image> mTextureImages;
 	std::vector<Buffer> mShaderStorageBuffers;
-	std::array<uint64_t, MAX_FRAMES_IN_FLIGHT> mShaderStorageBufferAddresses{};
+	std::array<uint64_t, MAX_FRAMES_IN_FLIGHT> mBVHAddresses{};
+	std::array<uint64_t, MAX_FRAMES_IN_FLIGHT> mLightAddresses{};
 	std::vector<vk::raii::Sampler> mSamplers;
 	CommandPool mCommandPool;
 	std::array<CommandBuffer, MAX_FRAMES_IN_FLIGHT> mGraphicsCommandBuffers{};

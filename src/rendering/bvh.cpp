@@ -48,6 +48,8 @@ size_t BVHNode::count() const {
 	return count;
 }
 
+static uint64_t lightAddress = 0;
+
 std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
                                          std::vector<GPUSphere>& gpuSpheres,
                                          std::vector<GPUQuad>& gpuQuads,
@@ -81,22 +83,30 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 	};
 
 	auto getQuadAddress = [&](const Quad* quad) -> uint64_t {
+		uint64_t address{0};
+
 		if (const auto it = quadAdresses.find(quad); it != quadAdresses.end()) {
-			return it->second;
+			address = it->second;
 		}
 
-		const auto index = static_cast<uint32_t>(gpuQuads.size());
-		const uint64_t address = quadBaseAddress + index * sizeof(GPUQuad);
-		quadAdresses[quad] = address;
+		if (address == 0) {
+			const auto index = static_cast<uint32_t>(gpuQuads.size());
+			address = quadBaseAddress + index * sizeof(GPUQuad);
+			quadAdresses[quad] = address;
 
-		gpuQuads.emplace_back(
-			glm::vec4(quad->Q, 0.0),
-			glm::vec4(quad->u, 0.0),
-			glm::vec4(quad->v, 0.0),
-			glm::vec4(quad->n, 0.0),
-			glm::vec4(quad->w, 0.0),
-			glm::vec4(quad->area, quad->D, 0.0, 0.0),
-			quad->mat);
+			gpuQuads.emplace_back(
+				glm::vec4(quad->Q, 0.0),
+				glm::vec4(quad->u, 0.0),
+				glm::vec4(quad->v, 0.0),
+				glm::vec4(quad->n, 0.0),
+				glm::vec4(quad->w, 0.0),
+				glm::vec4(quad->area, quad->D, 0.0, 0.0),
+				quad->mat);
+		}
+
+		if (quad->mat.type == MaterialType::DiffuseLight) {
+			lightAddress = address;
+		}
 
 		return address;
 	};
@@ -156,4 +166,8 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 	visit(root);
 
 	return gpuNodes;
+}
+
+uint64_t BVHNode::getLightAddress() {
+	return lightAddress;
 }

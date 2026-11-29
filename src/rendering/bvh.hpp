@@ -36,4 +36,6 @@ struct BVHNode : Hittable {
 	                                       uint64_t sphereBaseAddress,
 	                                       uint64_t quadBaseAddress,
 	                                       uint64_t volumeBaseAddress);
+
+	static uint64_t getLightAddress();
 };
