@@ -45,7 +45,8 @@ import config;
 import pdf;
 
 struct PushConstants {
-    uint64_t bufferAddress;
+    uint64_t bvhAddress;
+    uint64_t lightAddress;
     uint32_t currentTile;
     float4 resolution;
     float4 camCenter;
@@ -84,9 +85,11 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             return radiance;
         }
 
-        CosinePDF surfacePDF = {rec.normal};
-        scattered = Ray(rec.point, surfacePDF.generate(rand), r.time);
-        pdfVal = surfacePDF.value(scattered.direction, rand);
+        HittablePDF p0 = {pc.lightAddress, rec.point};
+        CosinePDF p1 = {rec.normal};
+        MixPDF mixed = {p0, p1};
+        scattered = Ray(rec.point, mixed.generate(rand), r.time);
+        pdfVal = mixed.value(scattered.direction, rand);
 
         if (pdfVal == 0.0)
             break;
@@ -127,7 +130,7 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         width, 
         height, 
     };
-    Scene scene = {pc.bufferAddress};
+    Scene scene = {pc.bvhAddress};
 
     uint seed = x + y * width + width * height + 1;
     Random random = {seed};
