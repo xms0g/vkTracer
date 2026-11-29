@@ -42,6 +42,7 @@ import material;
 import scene;
 import constants;
 import config;
+import pdf;
 
 struct PushConstants {
     uint64_t bufferAddress;
@@ -83,11 +84,14 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             return radiance;
         }
 
-        float scatteringPDF = scatterPDF(r, rec, scattered);
-        pdfVal = scatteringPDF;
+        CosinePDF surfacePDF = {rec.normal};
+        scattered = Ray(rec.point, surfacePDF.generate(rand), r.time);
+        pdfVal = surfacePDF.value(scattered.direction, rand);
 
         if (pdfVal == 0.0)
             break;
+
+        float scatteringPDF = scatterPDF(r, rec, scattered);
 
         throughput *= matAtten * (scatteringPDF / pdfVal);
         

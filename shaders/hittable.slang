@@ -1,4 +1,11 @@
 module hittable;
+import random;
+
+public interface Hittable {
+    float pdfValue(float3 origin, float3 direction, inout Random rand);
+
+    float3 random(float3 origin,  inout Random rand);
+};
 
 public enum HittableType : uint {
     Sphere,

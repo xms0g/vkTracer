@@ -3,14 +3,16 @@ import hitRecord;
 import aabb;
 import ray;
 import random;
+import hittable;
+import constants;
 
-public struct Quad {
+public struct Quad : Hittable {
  	float4 Q;
 	float4 u;
 	float4 v;
 	float4 n;
-	float3 w;
-	float D;
+	float4 w;
+	float4 areaD;
 	Material mat;
 
     public bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand) {
@@ -19,15 +21,15 @@ public struct Quad {
             return false;
         }
 
-        float tHit = (D - dot(n.xyz, ray.origin)) / denom;
+        float tHit = (areaD.y - dot(n.xyz, ray.origin)) / denom;
         if (tHit < t.x || tHit > t.y) {
             return false;
         }
 
         float3 intersection = ray.at(tHit);
         float3 planarHitPointVector = intersection - Q.xyz;
-        float alpha = dot(w, cross(planarHitPointVector, v.xyz));
-        float beta = dot(w, cross(u.xyz, planarHitPointVector));
+        float alpha = dot(w.xyz, cross(planarHitPointVector, v.xyz));
+        float beta = dot(w.xyz, cross(u.xyz, planarHitPointVector));
 
         if (alpha < 0.0 || alpha > 1.0 || beta < 0.0 || beta > 1.0) {
             return false;
@@ -40,5 +42,22 @@ public struct Quad {
         rec.setFaceNormal(ray, n.xyz);
 
         return true;
+    }
+
+    float pdfValue(float3 origin, float3 direction, inout Random rand) {
+        HitRecord rec;
+
+        if (!hit(Ray(origin, direction), float2(0.001, FLT_MAX), rec, rand))
+            return 0;
+
+        float distanceSq = rec.interval * rec.interval * dot(direction, direction);
+        float cosine = abs(dot(direction, rec.normal) / length(direction));
+
+        return distanceSq / (cosine * areaD.x);
+    }
+
+    float3 random(float3 origin, inout Random rand) {
+        float3 p = Q.xyz + (rand.random() * u.xyz) + (rand.random() * v.xyz);
+        return p - origin;
     }
 };

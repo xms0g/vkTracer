@@ -93,9 +93,9 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 			glm::vec4(quad->Q, 0.0),
 			glm::vec4(quad->u, 0.0),
 			glm::vec4(quad->v, 0.0),
-			glm::vec4(quad->normal, 0.0),
-			quad->w,
-			quad->D,
+			glm::vec4(quad->n, 0.0),
+			glm::vec4(quad->w, 0.0),
+			glm::vec4(quad->area, quad->D, 0.0, 0.0),
 			quad->mat);
 
 		return address;

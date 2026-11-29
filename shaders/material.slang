@@ -146,6 +146,8 @@ public float scatterPDF(Ray ray, HitRecord rec, inout Ray scattered) {
 
 public float3 emitted(HitRecord rec) {
     if (rec.material.type == MaterialType::DiffuseLight) {
+        if (!rec.frontFace)
+            return float3(0.0);
         return rec.material.texture.sample(rec.uv, rec.point);
     }
 
