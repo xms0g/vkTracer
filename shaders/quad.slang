@@ -17,7 +17,7 @@ public struct Quad : Hittable {
 
     public bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand) {
         float denom = dot(n.xyz, ray.direction);
-        if (abs(denom) < 1e-8) {
+        if (fabs(denom) < 1e-8) {
             return false;
         }
 
@@ -51,7 +51,7 @@ public struct Quad : Hittable {
             return 0;
 
         float distanceSq = rec.interval * rec.interval * dot(direction, direction);
-        float cosine = abs(dot(direction, rec.normal) / length(direction));
+        float cosine = fabs(dot(direction, rec.normal) / length(direction));
 
         return distanceSq / (cosine * areaD.x);
     }
