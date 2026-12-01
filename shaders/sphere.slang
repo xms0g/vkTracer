@@ -4,8 +4,11 @@ import hitRecord;
 import material;
 import texture;
 import random;
+import hittable;
+import constants;
+import onb;
 
-public struct Sphere {
+public struct Sphere : Hittable {
     float4 centerRadius;
     float4 center2;
     Material mat;
@@ -45,5 +48,26 @@ public struct Sphere {
         rec.uv = Texture::uvFromPoint(outwardNormal);
 
         return true;
+    }
+
+    public float pdfValue(float3 origin, float3 direction, inout Random rand) {
+        HitRecord rec;
+
+        if (!hit(Ray(origin, direction), float2(0.001, FLT_MAX), rec, rand))
+            return 0;
+
+        float distanceSq = dot(centerRadius.xyz - origin, centerRadius.xyz - origin);
+        float cosThetaMax = sqrt(1 - centerRadius.w * centerRadius.w / distanceSq);
+        float solidAngle = 2 * PI * (1 - cosThetaMax);
+
+        return 1 / solidAngle;
+
+    }
+
+    public float3 random(float3 origin,  inout Random rand) {
+        float3 direction = centerRadius.xyz - origin;
+        float distanceSq = dot(direction, direction);
+        ONB uvw = {direction};
+        return uvw.transform(rand.randomToSphere(centerRadius.w, distanceSq));
     }
 };

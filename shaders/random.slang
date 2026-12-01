@@ -68,6 +68,19 @@ public struct Random {
     }
 
     [mutating]
+    public float3 randomToSphere(float radius, float distanceSquared) {
+        float r1 = random();
+        float r2 = random();
+
+        float z = 1 + r2 * (sqrt(1 - radius*radius / distanceSquared) - 1);
+        float phi = 2 * PI * r1;
+        float x = cos(phi) * sqrt(1 - z*z);
+        float y = sin(phi) * sqrt(1 - z*z);
+
+        return float3(x, y, z);
+    }
+
+    [mutating]
     public float3 sampleSquare() {
         return float3(random() - 0.5, random() - 0.5, 0.0);
     }
