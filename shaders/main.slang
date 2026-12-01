@@ -74,29 +74,32 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             return radiance;
         }
 
-        Ray scattered;
-        float3 matAtten;
-        float pdfVal;
+        ScatterRecord srec;
         float3 emission = emitted(rec);
 
         radiance += throughput * emission;
 
-        if (!scatter(r, rec, matAtten, scattered, pdfVal, rand)) {
+        if (!scatter(r, rec, srec, rand)) {
             return radiance;
         }
 
+        if (srec.skipPDF) {
+            throughput *= srec.attenuation;
+            r = srec.skipPDFRay;
+            continue;
+        }
+
         HittablePDF p0 = {pc.lightAddress, rec.point};
-        CosinePDF p1 = {rec.normal};
-        MixPDF mixed = {p0, p1};
-        scattered = Ray(rec.point, mixed.generate(rand), r.time);
-        pdfVal = mixed.value(scattered.direction, rand);
+        MixPDF mixed = {p0, srec.pdf};  
+        Ray scattered = Ray(rec.point, mixed.generate(rand), r.time);
+        float pdfVal = mixed.value(scattered.direction, rand);
 
         if (pdfVal == 0.0)
             break;
 
         float scatteringPDF = scatterPDF(r, rec, scattered);
 
-        throughput *= matAtten * (scatteringPDF / pdfVal);
+        throughput *= (srec.attenuation * scatteringPDF) / pdfVal;
         
         r = scattered; 
     }

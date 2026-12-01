@@ -4,20 +4,37 @@ import hitRecord;
 import random;
 import constants;
 import onb;
+import pdf;
+
+public struct ScatterRecord {
+    private float3 atten;
+    private IPDF p;
+    private bool skipP;
+    private Ray skipPR;
+
+    public property float3 attenuation {
+        get { return atten; }
+        set { atten = newValue; }
+    }
+    public property IPDF pdf {
+        get { return p; }
+        set { p = newValue; }
+    }
+    public property bool skipPDF {
+        get { return skipP; }
+        set { skipP = newValue; }
+    }
+    public property Ray skipPDFRay {
+        get { return skipPR; }
+        set { skipPR = newValue; }
+    }
+};
 
 namespace Lambertian {
-    bool scatter(Ray in,
-                HitRecord rec, 
-                inout float3 attenuation, 
-                inout Ray scattered, 
-                inout float pdf, 
-                inout Random rand) {
-        ONB uvw = {rec.normal};
-        float3 scatterDir = uvw.transform(rand.randomCosineDirection());
-
-        scattered = {rec.point, normalize(scatterDir), in.time};
-        attenuation = rec.material.texture.sample(rec.uv, rec.point);
-        pdf = dot(uvw.w, scattered.direction) / PI;
+    bool scatter(Ray in, HitRecord rec, inout ScatterRecord srec) {
+        srec.attenuation = rec.material.texture.sample(rec.uv, rec.point);
+        srec.pdf = CosinePDF(rec.normal);
+        srec.skipPDF = false;
         return true;
     }
 
@@ -28,33 +45,23 @@ namespace Lambertian {
 };
 
 namespace Metal {
-    bool scatter(Ray in,
-                HitRecord rec, 
-                inout float3 attenuation, 
-                inout Ray scattered, 
-                inout float pdf, 
-                inout Random rand) {
+    bool scatter(Ray in, HitRecord rec, inout ScatterRecord srec, inout Random rand) {
         float fuzz = min(rec.material.fuzz, 1.0);
         float3 reflected = reflect(in.direction, rec.normal);
         reflected = normalize(reflected) + (fuzz * rand.randomUnitVector());
-        scattered = {rec.point, reflected, in.time};
-        attenuation = rec.material.texture.sample(rec.uv, rec.point);
-        return (dot(scattered.direction, rec.normal) > 0);
-    }
-
-    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
-        return 1.0;
+        
+        srec.attenuation = rec.material.texture.sample(rec.uv, rec.point);
+        srec.skipPDF = true;
+        srec.skipPDFRay = Ray(rec.point, reflected, in.time);
+        return true;
     }
 };
 
 namespace Dielectric {
-    bool scatter(Ray in,
-                HitRecord rec, 
-                inout float3 attenuation, 
-                inout Ray scattered, 
-                inout float pdf, 
-                inout Random rand) {
-        attenuation = {1.0, 1.0, 1.0};
+    bool scatter(Ray in, HitRecord rec, inout ScatterRecord srec, inout Random rand) {
+        srec.attenuation = {1.0, 1.0, 1.0};
+        srec.skipPDF = true;
+
         float ri = rec.frontFace ? (1.0/rec.material.refractionIndex) : rec.material.refractionIndex;
         float3 unitDir = normalize(in.direction);
         float cosTheta = min(dot(-unitDir, rec.normal), 1.0);
@@ -66,12 +73,9 @@ namespace Dielectric {
         } else {
             dir = refract(unitDir, rec.normal, ri);
         }
-        scattered = {rec.point, dir, in.time};
+     
+        srec.skipPDFRay = Ray(rec.point, dir, in.time);
         return true;
-    }
-
-    float scatterPDF(Ray in, HitRecord rec, inout Ray scattered) {
-        return 1.0;
     }
 
     float reflectance(float cosine, float refractionIndex) {
@@ -82,15 +86,10 @@ namespace Dielectric {
 }
 
 namespace Isotropic {
-    bool scatter(Ray in,
-                HitRecord rec, 
-                inout float3 attenuation, 
-                inout Ray scattered, 
-                inout float pdf, 
-                inout Random rand) {
-        scattered = {rec.point, rand.randomUnitVector(), in.time};
-        attenuation = rec.material.texture.sample(rec.uv, rec.point);
-        pdf = 1 / (4 * PI);
+    bool scatter(Ray in, HitRecord rec, inout ScatterRecord srec) {
+        srec.attenuation = rec.material.texture.sample(rec.uv, rec.point);
+        srec.pdf = SpherePDF();
+        srec.skipPDF = false;
         return true;
     }
 
@@ -99,26 +98,21 @@ namespace Isotropic {
     }
 }
 
-public bool scatter(Ray ray,
-                    HitRecord rec,
-                    inout float3 attenuation,
-                    inout Ray scattered,
-                    inout float pdf, 
-                    inout Random rand) {
+public bool scatter(Ray ray, HitRecord rec, inout ScatterRecord srec, inout Random rand) {
     if (rec.material.type == MaterialType::Lambertian) {
-        return Lambertian::scatter(ray, rec, attenuation, scattered, pdf, rand);
+        return Lambertian::scatter(ray, rec, srec);
     }
 
     if (rec.material.type == MaterialType::Metal) {
-        return Metal::scatter(ray, rec, attenuation, scattered, pdf, rand);
+        return Metal::scatter(ray, rec, srec, rand);
     }
 
     if (rec.material.type == MaterialType::Dielectric) {
-        return Dielectric::scatter(ray, rec, attenuation, scattered, pdf, rand);
+        return Dielectric::scatter(ray, rec, srec, rand);
     }
 
     if (rec.material.type == MaterialType::Isotropic) {
-        return Isotropic::scatter(ray, rec, attenuation, scattered, pdf, rand);
+        return Isotropic::scatter(ray, rec, srec);
     }
 
     return false;
@@ -127,14 +121,6 @@ public bool scatter(Ray ray,
 public float scatterPDF(Ray ray, HitRecord rec, inout Ray scattered) {
     if (rec.material.type == MaterialType::Lambertian) {
         return Lambertian::scatterPDF(ray, rec, scattered);
-    }
-
-    if (rec.material.type == MaterialType::Metal) {
-        return Metal::scatterPDF(ray, rec, scattered);
-    }
-
-    if (rec.material.type == MaterialType::Dielectric) {
-        return Dielectric::scatterPDF(ray, rec, scattered);
     }
 
     if (rec.material.type == MaterialType::Isotropic) {
