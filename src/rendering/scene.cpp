@@ -110,7 +110,6 @@ SceneData Scene::buildScene() {
 		.bvh = bvh,
 		.sphereCount = spheres.size() + 1,
 		.quadCount = cornellBox.size() + box.size(),
-		.volumeCount = volumes.size(),
-		.bvhNodeCount = bvh->count(),
+		.volumeCount = volumes.size()
 	};
 }
