@@ -23,7 +23,7 @@ SceneData Scene::buildScene() {
 		glm::vec3(0.0f, 0.0f, 3.0f),
 		Material{
 			.texture = {.color = glm::vec3(0.65f, 0.05f, 0.05f), .type = TextureType::SolidColor},
-			.type = MaterialType::Lambertian,
+			.type = MaterialType::Metal,
 		}));
 	// Floor
 	cornellBox.emplace_back(std::make_shared<Quad>(
@@ -66,7 +66,7 @@ SceneData Scene::buildScene() {
 	auto box = Quad::box(
 		glm::vec3(-1.1f, -1.5f, -4.4f), // min corner (on floor, back-left)
 		glm::vec3(-0.2f,  0.3f, -3.5f), // max corner (0.9 wide x 1.8 tall x 0.9 deep)
-		15.0f,
+		20.0f,
 		Material{
 			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
 			.type = MaterialType::Lambertian});
