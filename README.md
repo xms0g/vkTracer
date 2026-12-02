@@ -7,7 +7,7 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 ![Graphics](https://img.shields.io/badge/API-Vulkan-ac162c)
 ![License](https://img.shields.io/badge/License-BSD%203--Clause-green)
 
-<img src="assets/screenshot.png" alt="image" width="700" height="auto">
+<img src="assets/screenshot.png" alt="image" width="450" height="auto">
 
 ## Features
 - Tiled rendering using 8×8 workgroups
