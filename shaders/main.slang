@@ -146,6 +146,7 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         }
     }
 
-    float3 color = pixColor * PIXEL_SAMPLES_SCALE;    
+    float3 color = pixColor * PIXEL_SAMPLES_SCALE;
+    color = float3(isnan(color.r) ? 0.0 : color.r, isnan(color.g) ? 0.0 : color.g, isnan(color.b) ? 0.0 : color.b);
     pixelsOut[uint2(x, y)] = float4(linear2gamma(color), 1.0);
 }
