@@ -15,7 +15,7 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 - Lambertian, metallic, and dielectric materials
 - Reflection and refraction
 - Bounding Volume Hierarchy (BVH)
-- Monte Carlo path integration
+- Monte Carlo integration
 - Multiple Importance Sampling (MIS)
 - PDF-based importance sampling
 - Light sampling and mixture PDFs
