@@ -9,10 +9,15 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 ![Screenshot](assets/screenshot.png)
 
 ## Features
+- Tiled rendering using 8×8 workgroups
 - Sphere, quad, and volume intersection
 - Lambertian, metallic, and dielectric materials
-- Reflection/refraction
-- BVH
+- Reflection and refraction
+- Bounding Volume Hierarchy (BVH)
+- Monte Carlo path integration
+- Multiple Importance Sampling (MIS)
+- PDF-based importance sampling
+- Light sampling and mixture PDFs
 - Anti-aliasing
 - Texture mapping
 - Gamma correction
