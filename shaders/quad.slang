@@ -7,13 +7,13 @@ import hittable;
 import constants;
 
 public struct Quad : Hittable {
- 	float4 Q;
-	float4 u;
-	float4 v;
-	float4 n;
-	float4 w;
-	float4 areaD;
-	Material mat;
+ 	private float4 Q;
+	private float4 u;
+	private float4 v;
+	private float4 n;
+	private float4 w;
+	private float4 areaD;
+	private Material mat;
 
     public bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand) {
         float denom = dot(n.xyz, ray.direction);

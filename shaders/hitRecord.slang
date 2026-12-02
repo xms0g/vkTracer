@@ -11,11 +11,11 @@ public enum MaterialType: uint {
 };
 
 public struct Material {
-	Texture tex;
-	MaterialType mt;
-	float f;
-	float ri;
-	uint padding;
+	private Texture tex;
+	private MaterialType mt;
+	private float f;
+	private float ri;
+	private uint padding;
 
     public property Texture texture {
         get { return tex; }

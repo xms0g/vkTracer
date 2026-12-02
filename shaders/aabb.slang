@@ -2,10 +2,10 @@ module aabb;
 import ray;
 
 public struct AABB {
-    float2 x;
-    float2 y;
-    float2 z;
-	uint padding;
+    private float2 x;
+    private float2 y;
+    private float2 z;
+	private uint padding;
 
     float2 axis(int axis) {
         if (axis == 0) return x;

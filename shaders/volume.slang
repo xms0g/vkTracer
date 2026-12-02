@@ -8,11 +8,11 @@ import random;
 import constants;
 
 public struct Volume {
-    Material mat;
-    HittableRef boundary;
-    float negInvDensity;
-    uint padding;
-  
+    private Material mat;
+    private HittableRef boundary;
+    private float negInvDensity;
+    private uint padding;
+
     public bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand) {
         HitRecord rec1;
         HitRecord rec2;

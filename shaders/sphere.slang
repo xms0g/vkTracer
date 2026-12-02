@@ -9,9 +9,9 @@ import constants;
 import onb;
 
 public struct Sphere : Hittable {
-    float4 centerRadius;
-    float4 center2;
-    Material mat;
+    private float4 centerRadius;
+    private float4 center2;
+    private Material mat;
 
     public bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand) {
         float3 activeMask = float3(any(center2 != 0.0));

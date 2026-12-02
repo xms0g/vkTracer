@@ -1,7 +1,7 @@
 implementing random;
 
 struct RNG {
-    uint state;
+    private uint state;
 
     __init(uint seed) {
         state = seed;
