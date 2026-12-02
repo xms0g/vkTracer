@@ -11,11 +11,28 @@ public enum MaterialType: uint {
 };
 
 public struct Material {
-	public Texture texture;
-	public MaterialType type;
-	public float fuzz;
-	public float refractionIndex;
+	Texture tex;
+	MaterialType mt;
+	float f;
+	float ri;
 	uint padding;
+
+    public property Texture texture {
+        get { return tex; }
+        set { tex = newValue; }
+    }
+    public property MaterialType type {
+        get { return mt; }
+        set { mt = newValue; }
+    }
+    public property float fuzz {
+        get { return f; }
+        set { f = newValue; }
+    }
+    public property float refIdx {
+        get { return ri; }
+        set { ri = newValue; }
+    }
 };
 
 public struct HitRecord {

@@ -62,7 +62,7 @@ namespace Dielectric {
         srec.attenuation = {1.0, 1.0, 1.0};
         srec.skipPDF = true;
 
-        float ri = rec.frontFace ? (1.0/rec.material.refractionIndex) : rec.material.refractionIndex;
+        float ri = rec.frontFace ? (1.0/rec.material.refIdx) : rec.material.refIdx;
         float3 unitDir = normalize(in.direction);
         float cosTheta = min(dot(-unitDir, rec.normal), 1.0);
         float sinTheta = sqrt(1.0 - cosTheta * cosTheta);
