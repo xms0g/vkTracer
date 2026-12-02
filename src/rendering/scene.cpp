@@ -54,8 +54,8 @@ SceneData Scene::buildScene() {
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
-		glm::vec3(0.5f, 1.49f, -2.75f),
-		glm::vec3(-1.0f, 0.0f, 0.0f),
+		glm::vec3(0.3f, 1.49f, -2.75f),
+		glm::vec3(-0.7f, 0.0f, 0.0f),
 		glm::vec3(0.0f, 0.0f, -0.5f),
 		Material{
 			.texture = {.color = glm::vec3(7.0f), .type = TextureType::SolidColor},
