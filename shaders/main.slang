@@ -42,9 +42,11 @@ import material;
 import scene;
 import constants;
 import config;
+import pdf;
 
 struct PushConstants {
-    uint64_t bufferAddress;
+    uint64_t bvhAddress;
+    uint64_t lightAddress;
     uint32_t currentTile;
     float4 resolution;
     float4 camCenter;
@@ -72,17 +74,33 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             return radiance;
         }
 
-        Ray scattered;
-        float3 matAtten;
+        ScatterRecord srec;
         float3 emission = emitted(rec);
 
         radiance += throughput * emission;
 
-        if (!scatter(r, rec, matAtten, scattered, rand)) {
+        if (!scatter(r, rec, srec, rand)) {
             return radiance;
         }
+
+        if (srec.skipPDF) {
+            throughput *= srec.attenuation;
+            r = srec.skipPDFRay;
+            continue;
+        }
+
+        HittablePDF p0 = {pc.lightAddress, rec.point};
+        MixPDF mixed = {p0, srec.pdf};  
+        Ray scattered = Ray(rec.point, mixed.generate(rand), r.time);
+        float pdfVal = mixed.value(scattered.direction, rand);
+
+        if (pdfVal == 0.0)
+            break;
+
+        float scatteringPDF = scatterPDF(r, rec, scattered);
+
+        throughput *= (srec.attenuation * scatteringPDF) / pdfVal;
         
-        throughput *= matAtten;
         r = scattered; 
     }
 
@@ -115,7 +133,7 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         width, 
         height, 
     };
-    Scene scene = {pc.bufferAddress};
+    Scene scene = {pc.bvhAddress};
 
     uint seed = x + y * width + width * height + 1;
     Random random = {seed};
@@ -128,6 +146,6 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         }
     }
 
-    float3 color = pixColor * PIXEL_SAMPLES_SCALE;
+    float3 color = pixColor * PIXEL_SAMPLES_SCALE;    
     pixelsOut[uint2(x, y)] = float4(linear2gamma(color), 1.0);
 }

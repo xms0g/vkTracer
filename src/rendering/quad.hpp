@@ -9,9 +9,9 @@ struct GPUQuad {
 	glm::vec4 Q;
 	glm::vec4 u;
 	glm::vec4 v;
-	glm::vec4 normal;
-	glm::vec3 w;
-	float D;
+	glm::vec4 n;
+	glm::vec4 w;
+	glm::vec4 areaD;
 	Material mat;
 };
 
@@ -19,17 +19,19 @@ struct Quad : Hittable {
 	glm::vec3 Q;
 	glm::vec3 u;
 	glm::vec3 v;
-	glm::vec3 normal{};
+	glm::vec3 n{};
 	glm::vec3 w{};
 	float D;
+	float area;
 	Material mat;
 
 	Quad(const glm::vec3& Q, const glm::vec3& u, const glm::vec3& v, const Material& mat)
 		: Q(Q), u(u), v(v), mat(mat) {
-		const glm::vec3 n = glm::cross(u, v);
-		w = n / glm::dot(n, n);
-		normal = glm::normalize(n);
-		D = glm::dot(normal, Q);
+		const auto N = glm::cross(u, v);
+		w = N / glm::dot(N, N);
+		n = glm::normalize(N);
+		D = glm::dot(n, Q);
+		area = glm::length(N);
 	}
 
 	~Quad() override = default;

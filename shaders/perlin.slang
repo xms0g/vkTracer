@@ -34,7 +34,7 @@ public float turbulenceFBM(float3 p, int32_t octaves, float persistence, float l
 
     for (int i = 0; i < octaves; ++i) {
         float noiseValue = noise(p * frequency);
-        noiseValue = abs(noiseValue);
+        noiseValue = fabs(noiseValue);
 
         total += noiseValue * amplitude;
         normalization += amplitude;
