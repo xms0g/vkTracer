@@ -6,7 +6,7 @@ import random;
 import hittable;
 import constants;
 
-public struct Quad : Hittable {
+public struct Quad : Hittable, Sampleable {
  	private float4 Q;
 	private float4 u;
 	private float4 v;

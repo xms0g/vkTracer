@@ -10,7 +10,7 @@ import volume;
 
 static const uint MAX_STACK_SIZE = 64;
 
-public struct BVHNode {
+public struct BVHNode : Hittable {
 	private HittableRef left;
 	private HittableRef right;
     private AABB bounds;

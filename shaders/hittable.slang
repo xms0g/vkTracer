@@ -1,10 +1,15 @@
 module hittable;
 import random;
+import ray;
+import hitRecord;
 
 public interface Hittable {
-    float pdfValue(float3 origin, float3 direction, inout Random rand);
+    bool hit(Ray ray, float2 t, inout HitRecord rec, inout Random rand);
+};
 
-    float3 random(float3 origin,  inout Random rand);
+public interface Sampleable {
+    float pdfValue(float3 origin, float3 direction, inout Random rand);
+    float3 random(float3 origin, inout Random rand);
 };
 
 public enum HittableType : uint {

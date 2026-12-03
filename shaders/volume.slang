@@ -7,7 +7,7 @@ import quad;
 import random;
 import constants;
 
-public struct Volume {
+public struct Volume : Hittable {
     private Material mat;
     private HittableRef boundary;
     private float negInvDensity;

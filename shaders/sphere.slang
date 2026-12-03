@@ -8,7 +8,7 @@ import hittable;
 import constants;
 import onb;
 
-public struct Sphere : Hittable {
+public struct Sphere : Hittable, Sampleable {
     private float4 centerRadius;
     private float4 center2;
     private Material mat;
@@ -50,7 +50,7 @@ public struct Sphere : Hittable {
         return true;
     }
 
-    public float pdfValue(float3 origin, float3 direction, inout Random rand) {
+    float pdfValue(float3 origin, float3 direction, inout Random rand) {
         HitRecord rec;
 
         if (!hit(Ray(origin, direction), float2(0.001, FLT_MAX), rec, rand))
@@ -64,7 +64,7 @@ public struct Sphere : Hittable {
 
     }
 
-    public float3 random(float3 origin,  inout Random rand) {
+    float3 random(float3 origin,  inout Random rand) {
         float3 direction = centerRadius.xyz - origin;
         float distanceSq = dot(direction, direction);
         ONB uvw = {direction};
