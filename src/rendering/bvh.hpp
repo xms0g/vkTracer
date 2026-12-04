@@ -6,6 +6,7 @@
 struct GPUVolume;
 struct GPUQuad;
 struct GPUSphere;
+struct GPUTriangle;
 
 struct GPUBVHNode {
 	HittableRef left{};
@@ -32,10 +33,12 @@ struct BVHNode : Hittable {
 	                                       std::vector<GPUSphere>& gpuSpheres,
 	                                       std::vector<GPUQuad>& gpuQuads,
 	                                       std::vector<GPUVolume>& gpuVolumes,
+	                                       std::vector<GPUTriangle>& gpuTriangles,
 	                                       uint64_t bvhBaseAddress,
 	                                       uint64_t sphereBaseAddress,
 	                                       uint64_t quadBaseAddress,
-	                                       uint64_t volumeBaseAddress);
+	                                       uint64_t volumeBaseAddress,
+	                                       uint64_t triangleBaseAddress);
 
 	static uint64_t getLightAddress();
 };

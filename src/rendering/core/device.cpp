@@ -20,6 +20,7 @@
 #include "../sphere.hpp"
 #include "../quad.hpp"
 #include "../scene.hpp"
+#include "../triangle.hpp"
 #include "../volume.hpp"
 #include "../../core/window.hpp"
 #include "../../core/camera.hpp"
@@ -342,14 +343,18 @@ void Device::createShaderStorageBuffers() {
 	std::vector<GPUSphere> gpuSpheres;
 	std::vector<GPUQuad> gpuQuads;
 	std::vector<GPUVolume> gpuVolumes;
+	std::vector<GPUTriangle> gpuTriangles;
 
-	const auto& [bvh, sphereCount, quadCount, volumeCount] = Scene::buildScene();
+	const auto& [bvh, sphereCount, quadCount, volumeCount, triangleCount] =
+			Scene::buildScene(fs::path(MODEL_PATH));
+
 	const vk::DeviceSize bvhBufferSize = sizeof(GPUBVHNode) * bvh->count();
 	const vk::DeviceSize sphereBufferSize = sizeof(GPUSphere) * sphereCount;
 	const vk::DeviceSize quadBufferSize = sizeof(GPUQuad) * quadCount;
 	const vk::DeviceSize volumeBufferSize = sizeof(GPUVolume) * volumeCount;
+	const vk::DeviceSize triangleBufferSize = sizeof(GPUTriangle) * triangleCount;
 
-	const std::array bufferSizes = {sphereBufferSize, quadBufferSize, volumeBufferSize, bvhBufferSize};
+	const std::array bufferSizes = {sphereBufferSize, quadBufferSize, volumeBufferSize, triangleBufferSize, bvhBufferSize};
 	std::array<Buffer, bufferSizes.size()> stagingBuffers;
 
 	for (uint32_t i = 0; i < stagingBuffers.size(); ++i) {
@@ -369,6 +374,7 @@ void Device::createShaderStorageBuffers() {
 		gpuSpheres.clear();
 		gpuQuads.clear();
 		gpuVolumes.clear();
+		gpuTriangles.clear();
 
 		for (auto bufferSize: bufferSizes) {
 			mShaderStorageBuffers.emplace_back(
@@ -384,7 +390,8 @@ void Device::createShaderStorageBuffers() {
 		Buffer& spheresSSBO = mShaderStorageBuffers[0];
 		Buffer& quadSSBO = mShaderStorageBuffers[1];
 		Buffer& volumeSSBO = mShaderStorageBuffers[2];
-		Buffer& bvhSSBO = mShaderStorageBuffers[3];
+		Buffer& triangleSSBO = mShaderStorageBuffers[3];
+		Buffer& bvhSSBO = mShaderStorageBuffers[4];
 
 		auto getBufferAddress = [&](Buffer& buffer) -> uint64_t {
 			const vk::BufferDeviceAddressInfo info{
@@ -397,6 +404,7 @@ void Device::createShaderStorageBuffers() {
 		const uint64_t sphereAddress = getBufferAddress(spheresSSBO);
 		const uint64_t quadAddress = getBufferAddress(quadSSBO);
 		const uint64_t volumeAddress = getBufferAddress(volumeSSBO);
+		const uint64_t triangleAddress = getBufferAddress(triangleSSBO);
 		const uint64_t bvhAddress = getBufferAddress(bvhSSBO);
 
 		const auto gpuBVH = BVHNode::flatten(
@@ -404,15 +412,18 @@ void Device::createShaderStorageBuffers() {
 			gpuSpheres,
 			gpuQuads,
 			gpuVolumes,
+			gpuTriangles,
 			bvhAddress,
 			sphereAddress,
 			quadAddress,
-			volumeAddress);
+			volumeAddress,
+			triangleAddress);
 
 		Buffer& sphereStagingBuffer = stagingBuffers[0];
 		Buffer& quadStagingBuffer = stagingBuffers[1];
 		Buffer& volumeStagingBuffer = stagingBuffers[2];
-		Buffer& bvhStagingBuffer = stagingBuffers[3];
+		Buffer& triangleStagingBuffer = stagingBuffers[3];
+		Buffer& bvhStagingBuffer = stagingBuffers[4];
 
 		auto copyDataToBuffer = [&](const void* data,
 		                            Buffer& stagingBuffer,
@@ -428,6 +439,7 @@ void Device::createShaderStorageBuffers() {
 		copyDataToBuffer(gpuSpheres.data(), sphereStagingBuffer, spheresSSBO, sphereBufferSize);
 		copyDataToBuffer(gpuQuads.data(), quadStagingBuffer, quadSSBO, quadBufferSize);
 		copyDataToBuffer(gpuVolumes.data(), volumeStagingBuffer, volumeSSBO, volumeBufferSize);
+		copyDataToBuffer(gpuTriangles.data(), triangleStagingBuffer, triangleSSBO, triangleBufferSize);
 		copyDataToBuffer(gpuBVH.data(), bvhStagingBuffer, bvhSSBO, bvhBufferSize);
 
 		mBVHAddresses[i] = bvhAddress;

@@ -24,7 +24,7 @@ struct Sphere : Hittable {
 
 	[[nodiscard]]
 	AABB boundingBox() const override {
-		return AABB{
+		return {
 			glm::vec2(center.x - radius, center.x + radius),
 			glm::vec2(center.y - radius, center.y + radius),
 			glm::vec2(center.z - radius, center.z + radius)

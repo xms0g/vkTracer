@@ -1,10 +1,65 @@
 #include "scene.hpp"
+#include <glm/gtc/matrix_transform.hpp>
 #include "quad.hpp"
+#include "triangle.hpp"
 #include "sphere.hpp"
 #include "bvh.hpp"
 #include "volume.hpp"
+#include "tol/tiny_obj_loader.h"
 
-SceneData Scene::buildScene() {
+static std::vector<std::shared_ptr<Hittable> > loadModel(const std::string_view path,
+                                                         const glm::mat4& model,
+                                                         const Material& mat) {
+	tinyobj::attrib_t attrib;
+	std::string warn, err;
+	std::vector<tinyobj::shape_t> shapes;
+	std::vector<tinyobj::material_t> materials;
+	std::vector<std::shared_ptr<Hittable> > triangles;
+
+	if (!tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, path.data())) {
+		throw std::runtime_error(warn + err);
+	}
+
+	auto transform = [model](const glm::vec3& p) -> glm::vec3 {
+		const glm::vec4 world = model * glm::vec4(p, 1.0f);
+		return glm::vec3(world) / world.w;
+	};
+
+	for (const auto& shape: shapes) {
+		size_t indexOffset = 0;
+
+		for (size_t f = 0; f < shape.mesh.num_face_vertices.size(); ++f) {
+			size_t fv = shape.mesh.num_face_vertices[f];
+
+			if (fv != 3) {
+				indexOffset += fv;
+				continue;
+			}
+
+			glm::vec3 vertices[3];
+
+			for (size_t i = 0; i < 3; i++) {
+				const auto& index = shape.mesh.indices[indexOffset + i];
+
+				int vi = index.vertex_index;
+
+				vertices[i] = transform(
+					glm::vec3(
+						attrib.vertices[3 * vi + 0],
+						attrib.vertices[3 * vi + 1],
+						attrib.vertices[3 * vi + 2]
+					));
+			}
+
+			triangles.push_back(std::make_shared<Triangle>(vertices[0], vertices[1], vertices[2], mat));
+			indexOffset += fv;
+		}
+	}
+
+	return triangles;
+}
+
+SceneData Scene::buildScene(const std::string_view path) {
 	std::vector<std::shared_ptr<Hittable> > cornellBox;
 
 	// Right
@@ -100,16 +155,26 @@ SceneData Scene::buildScene() {
 			.type = MaterialType::Isotropic
 		}));
 
+	glm::mat4 model(1.0f);
+	model = glm::translate(model, glm::vec3(0.2f, -0.9f, -2.5f));
+	model = glm::rotate(model, glm::radians(25.0f), glm::vec3(0, 1, 0));
+	model = glm::scale(model, glm::vec3(0.3f));
+
+	std::vector<std::shared_ptr<Hittable> > modelVertices =
+			loadModel(path, model, Material{.type = MaterialType::Dielectric, .refractionIndex = 1.5f});
+
 	std::vector<std::shared_ptr<Hittable> > hittables = spheres;
 	hittables.insert(hittables.end(), cornellBox.begin(), cornellBox.end());
 	hittables.insert(hittables.end(), box.begin(), box.end());
 	hittables.insert(hittables.end(), volumes.begin(), volumes.end());
+	hittables.insert(hittables.end(), modelVertices.begin(), modelVertices.end());
 
 	const auto bvh = std::make_shared<BVHNode>(hittables, 0, hittables.size());
 	return {
 		.bvh = bvh,
-		.sphereCount = spheres.size() + 1,
-		.quadCount = cornellBox.size() + box.size(),
-		.volumeCount = volumes.size()
+		.sphereCount = spheres.size(),
+		.quadCount = cornellBox.size(),
+		.volumeCount = volumes.size(),
+		.triangleCount = modelVertices.size(),
 	};
 }
