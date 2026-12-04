@@ -16,6 +16,7 @@ public enum HittableType : uint {
     Sphere,
     Quad,
     Volume,
+    Triangle,
     BVHNode
 };
 

@@ -7,6 +7,7 @@ import hittable;
 import sphere;
 import quad;
 import volume;
+import triangle;
 
 static const uint MAX_STACK_SIZE = 64;
 
@@ -50,6 +51,13 @@ public struct BVHNode : Hittable {
                 Volume* v = (Volume*)current.address;
 
                 if (v->hit(ray, float2(t.x, closest), rec, rand)) {
+                    hitAnything = true;
+                    closest = rec.interval;
+                }
+            } else if (current.type == HittableType.Triangle) {
+                Triangle* tri = (Triangle*)current.address;
+
+                if (tri->hit(ray, float2(t.x, closest), rec, rand)) {
                     hitAnything = true;
                     closest = rec.interval;
                 }

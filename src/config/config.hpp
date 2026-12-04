@@ -2,7 +2,7 @@
 #ifndef SHADER_BINARY_DIR
 #define SHADER_BINARY_DIR "shaders/"
 #endif
-constexpr auto MODEL_PATH = "assets/teapot.obj";
+constexpr auto MODEL_PATH = "assets/suzanne.obj";
 constexpr auto SHADER_NAME = "main.spv";
 constexpr auto TEXTURE_PATH = "assets/textures/earthmap.jpg";
 // Camera
