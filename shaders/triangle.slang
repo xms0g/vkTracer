@@ -23,7 +23,7 @@ public struct Triangle : Hittable {
 
         const float3 q2 = cross(ray.direction, edge2);
         const float det = dot(edge1, q2);
-        // If det is near zero, the ray is parallel to the triangle
+     
         if (fabs(det) < EPSILON) {
             return false;
         }
@@ -42,19 +42,18 @@ public struct Triangle : Hittable {
         if (v < -EPSILON || u + v - 1.0 > EPSILON) {
             return false;
         }
+
         const float tHit = invDet * dot(edge2, q1);
         if (tHit < t.x || tHit > t.y) {
             return false;
         }
-
-        if (tHit > EPSILON) {
-            rec.uv = float2(u, v);
-            rec.interval = tHit;
-            rec.point = ray.at(tHit);
-            rec.material = mat;
-            rec.setFaceNormal(ray, normalize(N));
-        }
-
+        
+        rec.uv = float2(u, v);
+        rec.interval = tHit;
+        rec.point = ray.at(tHit);
+        rec.material = mat;
+        rec.setFaceNormal(ray, normalize(N));
+        
         return true;
     }
 
