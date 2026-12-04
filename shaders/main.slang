@@ -49,10 +49,6 @@ struct PushConstants {
     uint64_t lightAddress;
     uint32_t currentTile;
     float4 resolution;
-    float4 camCenter;
-    float4 camFront;
-    float4 camRight;
-    float4 camUp;
 };
 
 [[vk::push_constant]]
@@ -126,13 +122,14 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         return;
 
     Camera camera = {
-        pc.camCenter.xyz, 
-        pc.camFront.xyz, 
-        pc.camRight.xyz, 
-        pc.camUp.xyz, 
+        CAMERA_CENTER, 
+        CAMERA_FRONT, 
+        CAMERA_RIGHT, 
+        CAMERA_UP, 
         width, 
         height, 
     };
+    
     Scene scene = {pc.bvhAddress};
 
     uint seed = x + y * width + width * height + 1;

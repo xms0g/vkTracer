@@ -23,12 +23,10 @@
 #include "../triangle.hpp"
 #include "../volume.hpp"
 #include "../../core/window.hpp"
-#include "../../core/camera.hpp"
 #include "../../io/filesystem.hpp"
 
-Device::Device(Window& window, Camera& camera)
-	: mWindow(window),
-	  mCamera(camera) {
+Device::Device(Window& window)
+	: mWindow(window) {
 }
 
 Device::~Device() = default;
@@ -699,11 +697,7 @@ void Device::recordComputeCommandBuffer() {
 			.bvhAddress = mBVHAddresses[mFrameIndex],
 			.lightAddress = mLightAddresses[mFrameIndex],
 			.currentTile = mCurrentTiles[mFrameIndex],
-			.resolution = glm::vec4(WIDTH, HEIGHT, 0, 0),
-			.camCenter = glm::vec4(mCamera.center(), 0.0f),
-			.camFront = glm::vec4(mCamera.front(), 0.0f),
-			.camRight = glm::vec4(mCamera.right(), 0.0f),
-			.camUp = glm::vec4(mCamera.up(), 0.0f),
+			.resolution = glm::vec4(WIDTH, HEIGHT, 0, 0)
 		});
 
 	(*cmd).dispatch(TILES_PER_FRAME, 1, 1);

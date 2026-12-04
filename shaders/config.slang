@@ -1,5 +1,9 @@
 module config;
 
+public static constexpr float3 CAMERA_CENTER = float3(0.0, 0.0, 2.0);
+public static constexpr float3 CAMERA_UP = float3(0.0, 1.0, 0.0);
+public static constexpr float3 CAMERA_FRONT = float3(0.0, 0.0, -1.0);
+public static constexpr float3 CAMERA_RIGHT = normalize(cross(CAMERA_FRONT, CAMERA_UP));
 public static constexpr float DEFOCUS_ANGLE = 0.0;
 public static constexpr float FOCUS_DIST = 1.0;
 public static constexpr float VFOV = 40.0;

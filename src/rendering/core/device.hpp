@@ -11,7 +11,6 @@
 #include "swapchain.hpp"
 #include "../../config/config.hpp"
 
-class Camera;
 class Image;
 class DeviceMemory;
 
@@ -22,7 +21,7 @@ class Buffer;
 
 class Device {
 public:
-	explicit Device(Window& window, Camera& camera);
+	explicit Device(Window& window);
 
 	~Device();
 
@@ -105,14 +104,9 @@ private:
 		uint64_t lightAddress;
 		uint32_t currentTile;
 		alignas(16) glm::vec4 resolution;
-		alignas(16) glm::vec4 camCenter;
-		alignas(16) glm::vec4 camFront;
-		alignas(16) glm::vec4 camRight;
-		alignas(16) glm::vec4 camUp;
 	};
 
 	Window& mWindow;
-	Camera& mCamera;
 	uint32_t mImageIndex{0};
 	uint32_t mFrameIndex{0};
 	uint64_t mTimelineValue{0};

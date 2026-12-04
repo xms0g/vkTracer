@@ -1,6 +1,5 @@
 #include "engine.hpp"
 #include "window.hpp"
-#include "camera.hpp"
 #include "input.hpp"
 #include "../rendering/core/device.hpp"
 #include "../config/config.hpp"
@@ -8,8 +7,7 @@
 
 Engine::Engine()
 	: mWindow(std::make_unique<Window>()),
-	  mCamera(std::make_unique<Camera>(glm::vec3(0.0f, 0.0f, 2.0f))),
-	  mDevice(std::make_unique<Device>(*mWindow, *mCamera)),
+	  mDevice(std::make_unique<Device>(*mWindow)),
 	  mEventBus(std::make_unique<EventBus>()) {
 	try {
 		mWindow->init("Vk Tracer", WIDTH, HEIGHT);
@@ -21,17 +19,12 @@ Engine::Engine()
 
 Engine::~Engine() = default;
 
-void Engine::configure() const {
-	mCamera->configure(*mEventBus);
-}
-
 void Engine::run() {
 	while (isRunning) {
 		mDeltaTime = static_cast<float>(SDL_GetTicks() - mMillisecsPreviousFrame) / 1000.0f;
 		mMillisecsPreviousFrame = SDL_GetTicks();
 
 		isRunning = Input::process(*mEventBus, &**mWindow, mDeltaTime);
-		mCamera->update();
 
 		mWindow->updateFpsCounter(mDeltaTime);
 
