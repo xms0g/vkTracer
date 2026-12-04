@@ -25,7 +25,11 @@ set(STB_IMAGE
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/image/stb_image.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/image/stb_image.h)
 
-add_executable(${PROJECT_NAME} ${SRC} ${STB_IMAGE})
+set(TINY_OBJ_LOADER
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/tol/tiny_obj_loader.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/tol/tiny_obj_loader.h)
+
+add_executable(${PROJECT_NAME} ${SRC} ${STB_IMAGE} ${TINY_OBJ_LOADER})
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${LIBS_INCLUDE_DIRS} ${GLM_INCLUDE_DIRS})
 
