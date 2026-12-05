@@ -37,7 +37,6 @@ import ray;
 import hitRecord;
 import camera;
 import random;
-import color;
 import material;
 import scene;
 import constants;
@@ -129,7 +128,7 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
         width, 
         height, 
     };
-    
+
     Scene scene = {pc.bvhAddress};
 
     uint seed = x + y * width + width * height + 1;
@@ -145,5 +144,5 @@ void compMain(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID) {
 
     float3 color = pixColor * PIXEL_SAMPLES_SCALE;
     color = float3(isnan(color.r) ? 0.0 : color.r, isnan(color.g) ? 0.0 : color.g, isnan(color.b) ? 0.0 : color.b);
-    pixelsOut[uint2(x, y)] = float4(linear2gamma(color), 1.0);
+    pixelsOut[uint2(x, y)] = float4(color, 1.0);
 }

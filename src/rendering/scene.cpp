@@ -113,19 +113,19 @@ SceneData Scene::buildScene(const std::string_view path) {
 		glm::vec3(-0.7f, 0.0f, 0.0f),
 		glm::vec3(0.0f, 0.0f, -0.5f),
 		Material{
-			.texture = {.color = glm::vec3(5.0f), .type = TextureType::SolidColor},
+			.texture = {.color = glm::vec3(15.0f), .type = TextureType::SolidColor},
 			.type = MaterialType::DiffuseLight,
 		}));
 
 	// Tall left box resting on the floor (y = -1.5f)
 	auto box = Quad::box(
 		glm::vec3(-1.1f, -1.5f, -4.4f), // min corner (on floor, back-left)
-		glm::vec3(-0.2f,  0.3f, -3.5f), // max corner (0.9 wide x 1.8 tall x 0.9 deep)
+		glm::vec3(-0.2f, 0.3f, -3.5f), // max corner (0.9 wide x 1.8 tall x 0.9 deep)
 		20.0f,
 		Material{
 			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
-			.type = MaterialType::Lambertian});
-
+			.type = MaterialType::Lambertian
+		});
 
 	std::vector<std::shared_ptr<Hittable> > spheres;
 
