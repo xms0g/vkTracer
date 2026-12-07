@@ -47,8 +47,11 @@ namespace Lambertian {
 namespace Metal {
     bool scatter(Ray in, HitRecord rec, inout ScatterRecord srec, inout Random rand) {
         float fuzz = min(rec.material.fuzz, 1.0);
-        float3 reflected = reflect(in.direction, rec.normal);
-        reflected = normalize(reflected) + (fuzz * rand.randomUnitVector());
+        float3 reflected = normalize(reflect(in.direction, rec.normal));
+
+        if (fuzz > 0.0) {
+            reflected = normalize(reflected + fuzz * rand.randomUnitVector());
+        }
         
         srec.attenuation = rec.material.texture.sample(rec.uv, rec.point);
         srec.skipPDF = true;
