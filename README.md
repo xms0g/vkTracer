@@ -22,14 +22,18 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 ## Screenshots
 <img src="assets/screenshot.png" alt="dielectric" width="450" height="auto">
 
-3000 samples, 50 bounce
+2048 samples, 50 bounce
 
 <img src="assets/screenshot1.png" alt="isotropic" width="450" height="auto">
 
-1000 samples, 50 bounce
+3000 samples, 50 bounce
 
 <img src="assets/screenshot2.png" alt="suzanne" width="450" height="auto">
 
-200 samples, 50 bounce
+1000 samples, 50 bounce
+
+<img src="assets/screenshot3.png" alt="suzanne" width="450" height="auto">
+
+300 samples, 50 bounce
 ## License
 This project is licensed under the BSD 3-Clause License. See the LICENSE file for details.
