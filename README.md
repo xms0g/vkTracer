@@ -28,11 +28,7 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 
 3000 samples, 50 bounce
 
-<img src="assets/screenshot2.png" alt="isotropic" width="450" height="auto">
-
-1000 samples, 50 bounce
-
-<img src="assets/screenshot3.png" alt="suzanne" width="450" height="auto">
+<img src="assets/screenshot2.png" alt="suzanne" width="450" height="auto">
 
 250 samples, 50 bounce
 ## License
