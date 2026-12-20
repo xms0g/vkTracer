@@ -56,7 +56,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
                                          std::vector<GPUQuad>& gpuQuads,
                                          std::vector<GPUVolume>& gpuVolumes,
                                          std::vector<GPUTriangle>& gpuTriangles,
-                                         const std::array<uint64_t, 5>& gpuAdresses) {
+                                         const std::vector<uint64_t>& gpuAdresses) {
 	std::vector<GPUBVHNode> gpuNodes;
 	std::unordered_map<const Sphere*, uint64_t> sphereAdresses;
 	std::unordered_map<const Quad*, uint64_t> quadAdresses;

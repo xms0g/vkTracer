@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <glm/glm.hpp>
 #include "aabb.hpp"
 #include "hittable.hpp"
@@ -34,7 +35,7 @@ struct BVHNode : Hittable {
 	                                       std::vector<GPUQuad>& gpuQuads,
 	                                       std::vector<GPUVolume>& gpuVolumes,
 	                                       std::vector<GPUTriangle>& gpuTriangles,
-	                                       const std::array<uint64_t, 5>& gpuAdresses);
+	                                       const std::vector<uint64_t>& gpuAdresses);
 
 	static uint64_t getLightAddress();
 };
