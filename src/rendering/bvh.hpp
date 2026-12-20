@@ -34,11 +34,7 @@ struct BVHNode : Hittable {
 	                                       std::vector<GPUQuad>& gpuQuads,
 	                                       std::vector<GPUVolume>& gpuVolumes,
 	                                       std::vector<GPUTriangle>& gpuTriangles,
-	                                       uint64_t bvhBaseAddress,
-	                                       uint64_t sphereBaseAddress,
-	                                       uint64_t quadBaseAddress,
-	                                       uint64_t volumeBaseAddress,
-	                                       uint64_t triangleBaseAddress);
+	                                       const std::array<uint64_t, 5>& gpuAdresses);
 
 	static uint64_t getLightAddress();
 };

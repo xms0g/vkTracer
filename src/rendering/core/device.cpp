@@ -346,13 +346,14 @@ void Device::createShaderStorageBuffers() {
 	const auto& [bvh, sphereCount, quadCount, volumeCount, triangleCount] =
 			Scene::buildScene(fs::path(MODEL_PATH));
 
-	const vk::DeviceSize bvhBufferSize = sizeof(GPUBVHNode) * bvh->count();
-	const vk::DeviceSize sphereBufferSize = sizeof(GPUSphere) * sphereCount;
-	const vk::DeviceSize quadBufferSize = sizeof(GPUQuad) * quadCount;
-	const vk::DeviceSize volumeBufferSize = sizeof(GPUVolume) * volumeCount;
-	const vk::DeviceSize triangleBufferSize = sizeof(GPUTriangle) * triangleCount;
+	const std::array<vk::DeviceSize, 5> bufferSizes = {
+		sizeof(GPUSphere) * sphereCount,
+		sizeof(GPUQuad) * quadCount,
+		sizeof(GPUVolume) * volumeCount,
+		sizeof(GPUTriangle) * triangleCount,
+		sizeof(GPUBVHNode) * bvh->count()
+	};
 
-	const std::array bufferSizes = {sphereBufferSize, quadBufferSize, volumeBufferSize, triangleBufferSize, bvhBufferSize};
 	std::array<Buffer, bufferSizes.size()> stagingBuffers;
 
 	for (uint32_t i = 0; i < stagingBuffers.size(); ++i) {
@@ -385,12 +386,6 @@ void Device::createShaderStorageBuffers() {
 				vk::MemoryAllocateFlagsInfo{.flags = vk::MemoryAllocateFlagBits::eDeviceAddress});
 		}
 
-		Buffer& spheresSSBO = mShaderStorageBuffers[0];
-		Buffer& quadSSBO = mShaderStorageBuffers[1];
-		Buffer& volumeSSBO = mShaderStorageBuffers[2];
-		Buffer& triangleSSBO = mShaderStorageBuffers[3];
-		Buffer& bvhSSBO = mShaderStorageBuffers[4];
-
 		auto getBufferAddress = [&](Buffer& buffer) -> uint64_t {
 			const vk::BufferDeviceAddressInfo info{
 				.buffer = **buffer
@@ -399,11 +394,14 @@ void Device::createShaderStorageBuffers() {
 			return mDevice.getBufferAddress(info);
 		};
 
-		const uint64_t sphereAddress = getBufferAddress(spheresSSBO);
-		const uint64_t quadAddress = getBufferAddress(quadSSBO);
-		const uint64_t volumeAddress = getBufferAddress(volumeSSBO);
-		const uint64_t triangleAddress = getBufferAddress(triangleSSBO);
-		const uint64_t bvhAddress = getBufferAddress(bvhSSBO);
+
+		std::array ssboAddresses{
+			getBufferAddress(mShaderStorageBuffers[0]),
+			getBufferAddress(mShaderStorageBuffers[1]),
+			getBufferAddress(mShaderStorageBuffers[2]),
+			getBufferAddress(mShaderStorageBuffers[3]),
+			getBufferAddress(mShaderStorageBuffers[4])
+		};
 
 		const auto gpuBVH = BVHNode::flatten(
 			*bvh,
@@ -411,17 +409,7 @@ void Device::createShaderStorageBuffers() {
 			gpuQuads,
 			gpuVolumes,
 			gpuTriangles,
-			bvhAddress,
-			sphereAddress,
-			quadAddress,
-			volumeAddress,
-			triangleAddress);
-
-		Buffer& sphereStagingBuffer = stagingBuffers[0];
-		Buffer& quadStagingBuffer = stagingBuffers[1];
-		Buffer& volumeStagingBuffer = stagingBuffers[2];
-		Buffer& triangleStagingBuffer = stagingBuffers[3];
-		Buffer& bvhStagingBuffer = stagingBuffers[4];
+			ssboAddresses);
 
 		auto copyDataToBuffer = [&](const void* data,
 		                            Buffer& stagingBuffer,
@@ -434,13 +422,13 @@ void Device::createShaderStorageBuffers() {
 			copyBuffer(stagingBuffer, ssbo, bufferSize);
 		};
 
-		copyDataToBuffer(gpuSpheres.data(), sphereStagingBuffer, spheresSSBO, sphereBufferSize);
-		copyDataToBuffer(gpuQuads.data(), quadStagingBuffer, quadSSBO, quadBufferSize);
-		copyDataToBuffer(gpuVolumes.data(), volumeStagingBuffer, volumeSSBO, volumeBufferSize);
-		copyDataToBuffer(gpuTriangles.data(), triangleStagingBuffer, triangleSSBO, triangleBufferSize);
-		copyDataToBuffer(gpuBVH.data(), bvhStagingBuffer, bvhSSBO, bvhBufferSize);
+		copyDataToBuffer(gpuSpheres.data(), stagingBuffers[0], mShaderStorageBuffers[0], bufferSizes[0]);
+		copyDataToBuffer(gpuQuads.data(), stagingBuffers[1], mShaderStorageBuffers[1], bufferSizes[1]);
+		copyDataToBuffer(gpuVolumes.data(), stagingBuffers[2], mShaderStorageBuffers[2], bufferSizes[2]);
+		copyDataToBuffer(gpuTriangles.data(), stagingBuffers[3], mShaderStorageBuffers[3], bufferSizes[3]);
+		copyDataToBuffer(gpuBVH.data(), stagingBuffers[4], mShaderStorageBuffers[4], bufferSizes[4]);
 
-		mBVHAddresses[i] = bvhAddress;
+		mBVHAddresses[i] = ssboAddresses[4];
 		mLightAddresses[i] = BVHNode::getLightAddress();
 	}
 }

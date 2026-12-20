@@ -56,11 +56,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
                                          std::vector<GPUQuad>& gpuQuads,
                                          std::vector<GPUVolume>& gpuVolumes,
                                          std::vector<GPUTriangle>& gpuTriangles,
-                                         const uint64_t bvhBaseAddress,
-                                         const uint64_t sphereBaseAddress,
-                                         const uint64_t quadBaseAddress,
-                                         const uint64_t volumeBaseAddress,
-                                         const uint64_t triangleBaseAddress) {
+                                         const std::array<uint64_t, 5>& gpuAdresses) {
 	std::vector<GPUBVHNode> gpuNodes;
 	std::unordered_map<const Sphere*, uint64_t> sphereAdresses;
 	std::unordered_map<const Quad*, uint64_t> quadAdresses;
@@ -75,7 +71,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 		}
 
 		const auto index = static_cast<uint32_t>(gpuSpheres.size());
-		const uint64_t address = sphereBaseAddress + index * sizeof(GPUSphere);
+		const uint64_t address = gpuAdresses[0] + index * sizeof(GPUSphere);
 		sphereAdresses[sphere] = address;
 
 		gpuSpheres.emplace_back(
@@ -95,7 +91,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 
 		if (address == 0) {
 			const auto index = static_cast<uint32_t>(gpuQuads.size());
-			address = quadBaseAddress + index * sizeof(GPUQuad);
+			address = gpuAdresses[1] + index * sizeof(GPUQuad);
 			quadAdresses[quad] = address;
 
 			gpuQuads.emplace_back(
@@ -121,7 +117,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 		}
 
 		const auto index = static_cast<uint32_t>(gpuVolumes.size());
-		const uint64_t address = volumeBaseAddress + index * sizeof(GPUVolume);
+		const uint64_t address = gpuAdresses[2] + index * sizeof(GPUVolume);
 		volumeAdresses[volume] = address;
 
 		gpuVolumes.emplace_back(volume->mat, makeRef(volume->boundary), volume->negInvDensity);
@@ -135,7 +131,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 		}
 
 		const auto index = static_cast<uint32_t>(gpuTriangles.size());
-		const uint64_t address = triangleBaseAddress + index * sizeof(GPUTriangle);
+		const uint64_t address = gpuAdresses[3] + index * sizeof(GPUTriangle);
 		triangleAdresses[triangle] = address;
 
 		gpuTriangles.emplace_back(
@@ -151,7 +147,7 @@ std::vector<GPUBVHNode> BVHNode::flatten(const BVHNode& root,
 			const uint32_t index = visit(*bvh);
 
 			return {
-				.address = bvhBaseAddress + index * sizeof(GPUBVHNode),
+				.address = gpuAdresses[4] + index * sizeof(GPUBVHNode),
 				.type = BVHType
 			};
 		}
