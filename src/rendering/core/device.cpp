@@ -369,7 +369,7 @@ void Device::createShaderStorageBuffers() {
 	mShaderStorageBuffers.clear();
 
 	// Copy initial sphere data to all storage buffers
-	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+	for (int32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
 		gpuSpheres.clear();
 		gpuQuads.clear();
 		gpuVolumes.clear();
@@ -395,13 +395,10 @@ void Device::createShaderStorageBuffers() {
 		};
 
 
-		std::array ssboAddresses{
-			getBufferAddress(mShaderStorageBuffers[0]),
-			getBufferAddress(mShaderStorageBuffers[1]),
-			getBufferAddress(mShaderStorageBuffers[2]),
-			getBufferAddress(mShaderStorageBuffers[3]),
-			getBufferAddress(mShaderStorageBuffers[4])
-		};
+		std::array<uint64_t, bufferSizes.size()> ssboAddresses{};
+		for (uint32_t j = 0; j < bufferSizes.size(); ++j) {
+			ssboAddresses[j] = getBufferAddress(mShaderStorageBuffers[j]);
+		}
 
 		const auto gpuBVH = BVHNode::flatten(
 			*bvh,
@@ -410,6 +407,14 @@ void Device::createShaderStorageBuffers() {
 			gpuVolumes,
 			gpuTriangles,
 			ssboAddresses);
+
+		std::array<const void*, bufferSizes.size()> ssboData{
+			gpuSpheres.data(),
+			gpuQuads.data(),
+			gpuVolumes.data(),
+			gpuTriangles.data(),
+			gpuBVH.data()
+		};
 
 		auto copyDataToBuffer = [&](const void* data,
 		                            Buffer& stagingBuffer,
@@ -422,11 +427,10 @@ void Device::createShaderStorageBuffers() {
 			copyBuffer(stagingBuffer, ssbo, bufferSize);
 		};
 
-		copyDataToBuffer(gpuSpheres.data(), stagingBuffers[0], mShaderStorageBuffers[0], bufferSizes[0]);
-		copyDataToBuffer(gpuQuads.data(), stagingBuffers[1], mShaderStorageBuffers[1], bufferSizes[1]);
-		copyDataToBuffer(gpuVolumes.data(), stagingBuffers[2], mShaderStorageBuffers[2], bufferSizes[2]);
-		copyDataToBuffer(gpuTriangles.data(), stagingBuffers[3], mShaderStorageBuffers[3], bufferSizes[3]);
-		copyDataToBuffer(gpuBVH.data(), stagingBuffers[4], mShaderStorageBuffers[4], bufferSizes[4]);
+
+		for (size_t j = 0; j < bufferSizes.size(); ++j) {
+			copyDataToBuffer(ssboData[j], stagingBuffers[j], mShaderStorageBuffers[j], bufferSizes[j]);
+		}
 
 		mBVHAddresses[i] = ssboAddresses[4];
 		mLightAddresses[i] = BVHNode::getLightAddress();
