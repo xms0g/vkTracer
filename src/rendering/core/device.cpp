@@ -397,7 +397,7 @@ void Device::createShaderStorageBuffers() {
 
 
 		std::vector<uint64_t> ssboAddresses{};
-		ssboAddresses.reserve(mShaderStorageBuffers.size());
+		ssboAddresses.reserve(bufferSizes.size());
 
 		for (auto& buffer: mShaderStorageBuffers) {
 			ssboAddresses.push_back(getBufferAddress(buffer));
