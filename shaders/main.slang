@@ -41,6 +41,7 @@ import material;
 import scene;
 import constants;
 import config;
+import quad;
 import pdf;
 
 struct PushConstants {
@@ -69,11 +70,10 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             return radiance;
         }
 
-        ScatterRecord srec;
         float3 emission = emitted(rec);
-
         radiance += throughput * emission;
 
+        ScatterRecord srec;
         if (!scatter(r, rec, srec, rand)) {
             return radiance;
         }
@@ -84,7 +84,7 @@ float3 rayColor(Ray ray, int depth, Scene scene, inout Random rand) {
             continue;
         }
 
-        HittablePDF p0 = {pc.lightAddress, rec.point};
+        HittablePDF<Quad> p0 = {pc.lightAddress, rec.point};
         MixPDF mixed = {p0, srec.pdf};  
         Ray scattered = Ray(rec.point, mixed.generate(rand), r.time);
         float pdfVal = mixed.value(scattered.direction, rand);

@@ -38,7 +38,7 @@ public struct CosinePDF : IPDF {
     }
 };
 
-public struct HittablePDF : IPDF {
+public struct HittablePDF<T: Sampleable> : IPDF {
     private uint64_t address;
     private float3 origin;
 
@@ -47,14 +47,14 @@ public struct HittablePDF : IPDF {
         this.origin = origin;
     }
 
-    public float value(float3 direction, inout Random rand) {
-        Quad* q = (Quad*) address;
-        return q->pdfValue(origin, direction, rand);
+    float value(float3 direction, inout Random rand) {
+        T* obj = (T*) address;
+        return obj->pdfValue(origin, direction, rand);
     }
 
-    public float3 generate(inout Random rand) {
-        Quad* q = (Quad*) address;
-        return q->random(origin, rand);
+    float3 generate(inout Random rand) {
+        T* obj = (T*) address;
+        return obj->random(origin, rand);
     }
 };
 
