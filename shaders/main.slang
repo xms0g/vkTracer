@@ -13,14 +13,9 @@ VSOutput vertMain(uint vertexId : SV_VertexID) {
           float2(-1.0,  3.0)
     };
 
-    float2 uvs[3] = {
-          float2(0.0, 0.0),
-          float2(2.0, 0.0),
-          float2(0.0, 2.0)
-    };
-
-    output.pos = float4(positions[vertexId], 0.0, 1.0);
-    output.uv = uvs[vertexId];
+    float2 pos = positions[vertexId];
+    output.pos = float4(pos, 0.0, 1.0);
+    output.uv = pos * 0.5 + float2(0.5, 0.5);
 
     return output;
 }
