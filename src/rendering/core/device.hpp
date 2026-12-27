@@ -7,17 +7,15 @@
 #include "descriptorPool.hpp"
 #include "descriptorSetLayout.hpp"
 #include "image.hpp"
+#include "buffer.hpp"
 #include "pipelineBuilder.hpp"
 #include "swapchain.hpp"
 #include "../../config/config.hpp"
 
-class Image;
-class DeviceMemory;
-
 enum class QueueType { Graphics, Compute };
 
+class DeviceMemory;
 class Window;
-class Buffer;
 
 class Device {
 public:
