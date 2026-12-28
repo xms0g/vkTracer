@@ -10,19 +10,19 @@ void Device::submit() {
 	if constexpr (T == QueueType::Compute) {
 		recordComputeCommandBuffer();
 
-		commandBuffer = &mComputeCommandBuffers[mFrameIndex];
+		commandBuffer = &mComputeCommandBuffer;
 		waitValue = mComputeWaitValue;
 		signalValue = mComputeSignalValue;
 		stage = vk::PipelineStageFlagBits2::eComputeShader;
 
-		mCurrentTiles[mFrameIndex] += TILES_PER_FRAME;
+		mCurrentTile += std::min(TILES_PER_FRAME, TILE_COUNT - mCurrentTile);
 
-		if (mCurrentTiles[mFrameIndex] >= TILE_COUNT)
-			mCurrentTiles[mFrameIndex] = 0;
+		if (mCurrentTile >= TILE_COUNT)
+			mCurrentTile = 0;
 	} else {
 		recordGraphicsCommandBuffer(mImageIndex);
 		
-		commandBuffer = &mGraphicsCommandBuffers[mFrameIndex];
+		commandBuffer = &mGraphicsCommandBuffer;
 		waitValue = mGraphicsWaitValue;
 		signalValue = mGraphicsSignalValue;
 		stage = vk::PipelineStageFlagBits2::eFragmentShader;
@@ -41,7 +41,7 @@ void Device::submit() {
 	vk::SemaphoreSubmitInfo signal{
 		.semaphore = *mSemaphore,
 		.value = signalValue,
-		.stageMask = stage
+		.stageMask = vk::PipelineStageFlagBits2::eAllCommands
 	};
 
 	const vk::SubmitInfo2 submitInfo{

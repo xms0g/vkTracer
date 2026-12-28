@@ -106,7 +106,6 @@ private:
 
 	Window& mWindow;
 	uint32_t mImageIndex{0};
-	uint32_t mFrameIndex{0};
 	uint64_t mTimelineValue{0};
 	uint64_t mComputeWaitValue{0};
 	uint64_t mComputeSignalValue{0};
@@ -127,19 +126,19 @@ private:
 	std::vector<vk::raii::DescriptorSet> mGraphicsDescriptorSets;
 	GraphicsPipeline mGraphicsPipeline{};
 	ComputePipeline mComputePipeline{};
-	std::array<Image, MAX_FRAMES_IN_FLIGHT> mShaderStorageImages{};
+	Image mShaderStorageImage{};
 	std::vector<Image> mTextureImages;
 	std::vector<Buffer> mShaderStorageBuffers;
-	std::array<uint64_t, MAX_FRAMES_IN_FLIGHT> mBVHAddresses{};
-	std::array<uint64_t, MAX_FRAMES_IN_FLIGHT> mLightAddresses{};
+	uint64_t mBVHAddress{};
+	uint64_t mLightAddress{};
 	std::vector<vk::raii::Sampler> mSamplers;
 	CommandPool mCommandPool;
-	std::array<CommandBuffer, MAX_FRAMES_IN_FLIGHT> mGraphicsCommandBuffers{};
-	std::array<CommandBuffer, MAX_FRAMES_IN_FLIGHT> mComputeCommandBuffers{};
+	CommandBuffer mGraphicsCommandBuffer{};
+	CommandBuffer mComputeCommandBuffer{};
 	vk::raii::Semaphore mSemaphore{nullptr};
-	std::vector<vk::raii::Fence> mFences;
-	std::array<uint32_t, MAX_FRAMES_IN_FLIGHT> mCurrentTiles{};
-	std::array<bool, MAX_FRAMES_IN_FLIGHT> mShaderStorageImageInitialized{};
+	vk::raii::Fence mImageAvaliableFence{nullptr};
+	uint32_t mCurrentTile{};
+	bool mShaderStorageImageInitialized{};
 	vk::raii::DebugUtilsMessengerEXT mDebugMessenger{nullptr};
 };
 

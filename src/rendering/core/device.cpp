@@ -56,14 +56,14 @@ void Device::init() {
 }
 
 void Device::prepareFrame() {
-	mImageIndex = mSwapchain.acquireNextImage(mFences[mFrameIndex]);
+	mImageIndex = mSwapchain.acquireNextImage(mImageAvaliableFence);
 
-	auto fenceResult = mDevice.waitForFences(*mFences[mFrameIndex], vk::True, UINT64_MAX);
+	auto fenceResult = mDevice.waitForFences(*mImageAvaliableFence, vk::True, UINT64_MAX);
 	if (fenceResult != vk::Result::eSuccess) {
 		throw std::runtime_error("Failed to wait for fence!");
 	}
 
-	mDevice.resetFences(*mFences[mFrameIndex]);
+	mDevice.resetFences(*mImageAvaliableFence);
 
 	mComputeWaitValue = mTimelineValue;
 	mComputeSignalValue = ++mTimelineValue;
@@ -102,8 +102,6 @@ void Device::presentFrame() {
 		// There are no other success codes than eSuccess; on any error code, presentKHR already threw an exception.
 		assert(result == vk::Result::eSuccess);
 	}
-
-	mFrameIndex = (mFrameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 }
 
 void Device::waitIdle() const {
@@ -330,10 +328,10 @@ void Device::createCommandPool() {
 void Device::createDescriptorPool() {
 	mDescriptorPool = DescriptorPool(mDevice);
 	mDescriptorPool
-			.addMaxSets(MAX_FRAMES_IN_FLIGHT * 3)
+			.addMaxSets(3)
 			.addPoolFlags(vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet)
-			.addPoolSize(vk::DescriptorType::eStorageImage, MAX_FRAMES_IN_FLIGHT)
-			.addPoolSize(vk::DescriptorType::eCombinedImageSampler, MAX_FRAMES_IN_FLIGHT * 2)
+			.addPoolSize(vk::DescriptorType::eStorageImage, 1)
+			.addPoolSize(vk::DescriptorType::eCombinedImageSampler, 2)
 			.build();
 }
 
@@ -343,8 +341,8 @@ void Device::createShaderStorageBuffers() {
 	std::vector<GPUVolume> gpuVolumes;
 	std::vector<GPUTriangle> gpuTriangles;
 
-	const auto& [bvh, sphereCount, quadCount, volumeCount, triangleCount] = Scene::box();
-	
+	const auto& [bvh, sphereCount, quadCount, volumeCount, triangleCount] = Scene::teapot();
+
 	const std::vector<vk::DeviceSize> bufferSizes = {
 		sizeof(GPUSphere) * sphereCount,
 		sizeof(GPUQuad) * quadCount,
@@ -356,7 +354,7 @@ void Device::createShaderStorageBuffers() {
 	std::vector<Buffer> stagingBuffers;
 	stagingBuffers.reserve(bufferSizes.size());
 
-	for (const auto bufferSize : bufferSizes) {
+	for (const auto bufferSize: bufferSizes) {
 		stagingBuffers.emplace_back(
 			bufferSize,
 			mDevice,
@@ -369,92 +367,83 @@ void Device::createShaderStorageBuffers() {
 	mShaderStorageBuffers.clear();
 
 	// Copy initial sphere data to all storage buffers
-	for (int32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-		gpuSpheres.clear();
-		gpuQuads.clear();
-		gpuVolumes.clear();
-		gpuTriangles.clear();
-
-		for (auto bufferSize: bufferSizes) {
-			mShaderStorageBuffers.emplace_back(
-				bufferSize,
-				mDevice,
-				mPhysicalDevice,
-				vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst |
-				vk::BufferUsageFlagBits::eShaderDeviceAddress,
-				vk::MemoryPropertyFlagBits::eDeviceLocal,
-				vk::MemoryAllocateFlagsInfo{.flags = vk::MemoryAllocateFlagBits::eDeviceAddress});
-		}
-
-		auto getBufferAddress = [&](Buffer& buffer) -> uint64_t {
-			const vk::BufferDeviceAddressInfo info{
-				.buffer = **buffer
-			};
-
-			return mDevice.getBufferAddress(info);
-		};
-
-
-		std::vector<uint64_t> ssboAddresses{};
-		ssboAddresses.reserve(bufferSizes.size());
-
-		for (auto& buffer: mShaderStorageBuffers) {
-			ssboAddresses.push_back(getBufferAddress(buffer));
-		}
-
-		const auto gpuBVH = BVHNode::flatten(
-			*bvh,
-			gpuSpheres,
-			gpuQuads,
-			gpuVolumes,
-			gpuTriangles,
-			ssboAddresses);
-
-		std::vector<const void*> ssboData{
-			gpuSpheres.data(),
-			gpuQuads.data(),
-			gpuVolumes.data(),
-			gpuTriangles.data(),
-			gpuBVH.data()
-		};
-
-		auto copyDataToBuffer = [&](const void* data,
-		                            Buffer& stagingBuffer,
-		                            const Buffer& ssbo,
-		                            const size_t bufferSize) {
-			void* mem = stagingBuffer.map(bufferSize);
-			memcpy(mem, data, bufferSize);
-			stagingBuffer.unmap();
-
-			copyBuffer(stagingBuffer, ssbo, bufferSize);
-		};
-
-
-		for (size_t j = 0; j < bufferSizes.size(); ++j) {
-			copyDataToBuffer(ssboData[j], stagingBuffers[j], mShaderStorageBuffers[j], bufferSizes[j]);
-		}
-
-		mBVHAddresses[i] = ssboAddresses[4];
-		mLightAddresses[i] = BVHNode::getLightAddress();
+	for (auto bufferSize: bufferSizes) {
+		mShaderStorageBuffers.emplace_back(
+			bufferSize,
+			mDevice,
+			mPhysicalDevice,
+			vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst |
+			vk::BufferUsageFlagBits::eShaderDeviceAddress,
+			vk::MemoryPropertyFlagBits::eDeviceLocal,
+			vk::MemoryAllocateFlagsInfo{.flags = vk::MemoryAllocateFlagBits::eDeviceAddress});
 	}
+
+	auto getBufferAddress = [&](Buffer& buffer) -> uint64_t {
+		const vk::BufferDeviceAddressInfo info{
+			.buffer = **buffer
+		};
+
+		return mDevice.getBufferAddress(info);
+	};
+
+
+	std::vector<uint64_t> ssboAddresses{};
+	ssboAddresses.reserve(bufferSizes.size());
+
+	for (auto& buffer: mShaderStorageBuffers) {
+		ssboAddresses.push_back(getBufferAddress(buffer));
+	}
+
+	const auto gpuBVH = BVHNode::flatten(
+		*bvh,
+		gpuSpheres,
+		gpuQuads,
+		gpuVolumes,
+		gpuTriangles,
+		ssboAddresses);
+
+	std::vector<const void*> ssboData{
+		gpuSpheres.data(),
+		gpuQuads.data(),
+		gpuVolumes.data(),
+		gpuTriangles.data(),
+		gpuBVH.data()
+	};
+
+	auto copyDataToBuffer = [&](const void* data,
+	                            Buffer& stagingBuffer,
+	                            const Buffer& ssbo,
+	                            const size_t bufferSize) {
+		void* mem = stagingBuffer.map(bufferSize);
+		memcpy(mem, data, bufferSize);
+		stagingBuffer.unmap();
+
+		copyBuffer(stagingBuffer, ssbo, bufferSize);
+	};
+
+
+	for (size_t j = 0; j < bufferSizes.size(); ++j) {
+		copyDataToBuffer(ssboData[j], stagingBuffers[j], mShaderStorageBuffers[j], bufferSizes[j]);
+	}
+
+	mBVHAddress = ssboAddresses[4];
+	mLightAddress = BVHNode::getLightAddress();
 }
 
 void Device::createShaderStorageImage() {
-	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-		mShaderStorageImages[i] = Image(
-			mDevice,
-			mPhysicalDevice,
-			ImageConfig{
-				.width = WIDTH,
-				.height = HEIGHT,
-				.mipLevels = 1,
-				.numSamples = vk::SampleCountFlagBits::e1,
-				.format = vk::Format::eR8G8B8A8Unorm,
-				.tiling = vk::ImageTiling::eOptimal,
-				.usage = vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled,
-				.properties = vk::MemoryPropertyFlagBits::eDeviceLocal
-			});
-	}
+	mShaderStorageImage = Image(
+		mDevice,
+		mPhysicalDevice,
+		ImageConfig{
+			.width = WIDTH,
+			.height = HEIGHT,
+			.mipLevels = 1,
+			.numSamples = vk::SampleCountFlagBits::e1,
+			.format = vk::Format::eR8G8B8A8Unorm,
+			.tiling = vk::ImageTiling::eOptimal,
+			.usage = vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled,
+			.properties = vk::MemoryPropertyFlagBits::eDeviceLocal
+		});
 }
 
 void Device::createTextureImage(const std::string_view path) {
@@ -495,8 +484,11 @@ void Device::createTextureImage(const std::string_view path) {
 			.properties = vk::MemoryPropertyFlagBits::eDeviceLocal
 		});
 
-	copyBufferToImage(stagingBuffer, mTextureImages.back(), static_cast<uint32_t>(texWidth),
-	                  static_cast<uint32_t>(texHeight));
+	copyBufferToImage(
+		stagingBuffer,
+		mTextureImages.back(),
+		static_cast<uint32_t>(texWidth),
+		static_cast<uint32_t>(texHeight));
 }
 
 void Device::createSamplers() {
@@ -539,47 +531,43 @@ void Device::createSamplers() {
 
 void Device::createDescriptorSets() {
 	const DescriptorSetAllocator allocator(mDevice, mDescriptorPool);
-	mComputeDescriptorSets = allocator.allocate(MAX_FRAMES_IN_FLIGHT, **mComputeDescriptorSetLayout);
-	mGraphicsDescriptorSets = allocator.allocate(MAX_FRAMES_IN_FLIGHT, **mGraphicsDescriptorSetLayout);
+	mComputeDescriptorSets = allocator.allocate(1, **mComputeDescriptorSetLayout);
+	mGraphicsDescriptorSets = allocator.allocate(1, **mGraphicsDescriptorSetLayout);
 
 	DescriptorSetWriter writer(mDevice);
-	writer.reserve(MAX_FRAMES_IN_FLIGHT * 3);
+	writer.reserve(3);
 
-	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-		writer.writeImage(
-					*mComputeDescriptorSets[i],
-					0,
-					vk::DescriptorType::eStorageImage,
-					mShaderStorageImages[i].view(),
-					vk::ImageLayout::eGeneral)
-				.writeImage(
-					*mGraphicsDescriptorSets[i],
-					1,
-					vk::DescriptorType::eCombinedImageSampler,
-					mShaderStorageImages[i].view(),
-					vk::ImageLayout::eShaderReadOnlyOptimal,
-					mSamplers.front())
-				.writeImage(
-					*mComputeDescriptorSets[i],
-					2,
-					vk::DescriptorType::eCombinedImageSampler,
-					mTextureImages.back().view(),
-					vk::ImageLayout::eShaderReadOnlyOptimal,
-					mSamplers.back());
+	writer.writeImage(
+				*mComputeDescriptorSets[0],
+				0,
+				vk::DescriptorType::eStorageImage,
+				mShaderStorageImage.view(),
+				vk::ImageLayout::eGeneral)
+			.writeImage(
+				*mGraphicsDescriptorSets[0],
+				1,
+				vk::DescriptorType::eCombinedImageSampler,
+				mShaderStorageImage.view(),
+				vk::ImageLayout::eShaderReadOnlyOptimal,
+				mSamplers.front())
+			.writeImage(
+				*mComputeDescriptorSets[0],
+				2,
+				vk::DescriptorType::eCombinedImageSampler,
+				mTextureImages.back().view(),
+				vk::ImageLayout::eShaderReadOnlyOptimal,
+				mSamplers.back());
 
-		writer.update();
-	}
+	writer.update();
 }
 
 void Device::createCommandBuffers() {
-	for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-		mGraphicsCommandBuffers[i] = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
-		mComputeCommandBuffers[i] = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
-	}
+	mGraphicsCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
+	mComputeCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
 }
 
 void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
-	const auto& cmd = mGraphicsCommandBuffers[mFrameIndex];
+	const auto& cmd = mGraphicsCommandBuffer;
 	(*cmd).reset();
 	(*cmd).begin({});
 
@@ -617,7 +605,7 @@ void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
 		vk::PipelineBindPoint::eGraphics,
 		mGraphicsPipeline.layout(),
 		0,
-		{mGraphicsDescriptorSets[mFrameIndex]},
+		{mGraphicsDescriptorSets[0]},
 		{});
 	(*cmd).setViewport(
 		0,
@@ -646,13 +634,13 @@ void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
 }
 
 void Device::recordComputeCommandBuffer() {
-	const auto& cmd = mComputeCommandBuffers[mFrameIndex];
+	const auto& cmd = mComputeCommandBuffer;
 	(*cmd).reset();
 	(*cmd).begin({});
 
-	if (!mShaderStorageImageInitialized[mFrameIndex]) {
+	if (!mShaderStorageImageInitialized) {
 		Image::transitionImageLayout(
-			**mShaderStorageImages[mFrameIndex],
+			**mShaderStorageImage,
 			vk::PipelineStageFlagBits2::eTopOfPipe,
 			vk::AccessFlagBits2::eNone,
 			vk::PipelineStageFlagBits2::eComputeShader,
@@ -662,10 +650,10 @@ void Device::recordComputeCommandBuffer() {
 			cmd
 		);
 
-		mShaderStorageImageInitialized[mFrameIndex] = true;
+		mShaderStorageImageInitialized = true;
 	} else {
 		Image::transitionImageLayout(
-			**mShaderStorageImages[mFrameIndex],
+			**mShaderStorageImage,
 			vk::PipelineStageFlagBits2::eFragmentShader,
 			vk::AccessFlagBits2::eShaderSampledRead,
 			vk::PipelineStageFlagBits2::eComputeShader,
@@ -681,23 +669,24 @@ void Device::recordComputeCommandBuffer() {
 		vk::PipelineBindPoint::eCompute,
 		mComputePipeline.layout(),
 		0,
-		{mComputeDescriptorSets[mFrameIndex]}, {});
+		{mComputeDescriptorSets[0]}, {});
 
 	(*cmd).pushConstants<ComputePushConstants>(
 		mComputePipeline.layout(),
 		vk::ShaderStageFlagBits::eCompute,
 		0,
 		ComputePushConstants{
-			.bvhAddress = mBVHAddresses[mFrameIndex],
-			.lightAddress = mLightAddresses[mFrameIndex],
-			.currentTile = mCurrentTiles[mFrameIndex],
+			.bvhAddress = mBVHAddress,
+			.lightAddress = mLightAddress,
+			.currentTile = mCurrentTile,
 			.resolution = glm::vec4(WIDTH, HEIGHT, 0, 0)
 		});
 
-	(*cmd).dispatch(TILES_PER_FRAME, 1, 1);
+	const uint32_t tileCount = std::min(TILES_PER_FRAME, TILE_COUNT - mCurrentTile);
+	(*cmd).dispatch(tileCount, 1, 1);
 
 	Image::transitionImageLayout(
-		**mShaderStorageImages[mFrameIndex],
+		**mShaderStorageImage,
 		vk::PipelineStageFlagBits2::eComputeShader,
 		vk::AccessFlagBits2::eShaderWrite,
 		vk::PipelineStageFlagBits2::eFragmentShader,
@@ -711,8 +700,6 @@ void Device::recordComputeCommandBuffer() {
 }
 
 void Device::createSyncObjects() {
-	mFences.clear();
-
 	constexpr vk::SemaphoreTypeCreateInfo semaphoreType{
 		.semaphoreType = vk::SemaphoreType::eTimeline,
 		.initialValue = 0
@@ -720,10 +707,8 @@ void Device::createSyncObjects() {
 	mSemaphore = vk::raii::Semaphore(mDevice, {.pNext = &semaphoreType});
 	mTimelineValue = 0;
 
-	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-		vk::FenceCreateInfo fenceInfo{};
-		mFences.emplace_back(mDevice, fenceInfo);
-	}
+	constexpr vk::FenceCreateInfo fenceInfo{};
+	mImageAvaliableFence = vk::raii::Fence(mDevice, fenceInfo);
 }
 
 void Device::copyBuffer(const Buffer& srcBuffer, const Buffer& dstBuffer, const vk::DeviceSize size) const {
