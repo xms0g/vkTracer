@@ -13,6 +13,5 @@ struct SceneData {
 };
 
 namespace Scene {
-SceneData buildScene(std::string_view path);
-
+SceneData box();
 }

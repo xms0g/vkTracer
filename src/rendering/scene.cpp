@@ -59,7 +59,7 @@ static std::vector<std::shared_ptr<Hittable> > loadModel(const std::string_view 
 	return triangles;
 }
 
-SceneData Scene::buildScene(const std::string_view path) {
+SceneData Scene::box() {
 	std::vector<std::shared_ptr<Hittable> > cornellBox;
 
 	// Right
@@ -144,7 +144,7 @@ SceneData Scene::buildScene(const std::string_view path) {
 	auto boundary = std::make_shared<Sphere>(
 		glm::vec3(1.0f, -0.95f, -2.75f),
 		glm::vec3(0.0f),
-		0.55f,
+		0.0f,
 		Material{});
 
 	volumes.emplace_back(std::make_shared<Volume>(
@@ -160,8 +160,12 @@ SceneData Scene::buildScene(const std::string_view path) {
 	model = glm::rotate(model, glm::radians(25.0f), glm::vec3(0, 1, 0));
 	model = glm::scale(model, glm::vec3(0.3f));
 
-	std::vector<std::shared_ptr<Hittable> > modelVertices =
-			loadModel(path, model, Material{.type = MaterialType::Dielectric, .refractionIndex = 1.5f});
+	std::vector<std::shared_ptr<Hittable> > modelVertices = {
+		std::make_shared<Triangle>(glm::vec3(0.0f),glm::vec3(0.0f),glm::vec3(0.0f), Material{
+			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
+			.type = MaterialType::Lambertian
+		})
+	};
 
 	std::vector<std::shared_ptr<Hittable> > hittables = spheres;
 	hittables.insert(hittables.end(), cornellBox.begin(), cornellBox.end());
@@ -173,7 +177,7 @@ SceneData Scene::buildScene(const std::string_view path) {
 	return {
 		.bvh = bvh,
 		.sphereCount = spheres.size(),
-		.quadCount = cornellBox.size(),
+		.quadCount = cornellBox.size() + box.size(),
 		.volumeCount = volumes.size(),
 		.triangleCount = modelVertices.size(),
 	};
