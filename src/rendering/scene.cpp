@@ -211,7 +211,7 @@ SceneData Scene::teapot() {
 		glm::vec3(3.0f, 0.0f, 0.0f),
 		glm::vec3(0.0f, 0.0f, 3.0f),
 		Material{
-			.texture = {.type = TextureType::Checker},
+			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
 			.type = MaterialType::Lambertian,
 		}));
 	// Ceiling
@@ -229,16 +229,16 @@ SceneData Scene::teapot() {
 		glm::vec3(3.0f, 0.0f, 0.0f),
 		glm::vec3(0.0f, 3.0f, 0.0f),
 		Material{
-			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
-			.type = MaterialType::Metal,
+			.texture = {.type = TextureType::Checker},
+			.type = MaterialType::Lambertian,
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
-		glm::vec3(0.3f, 1.49f, -3.5f),
+		glm::vec3(0.3f, 1.49f, -2.5f),
 		glm::vec3(-0.7f, 0.0f, 0.0f),
 		glm::vec3(0.0f, 0.0f, -0.5f),
 		Material{
-			.texture = {.color = glm::vec3(15.0f), .type = TextureType::SolidColor},
+			.texture = {.color = glm::vec3(5.0f), .type = TextureType::SolidColor},
 			.type = MaterialType::DiffuseLight,
 		}));
 
@@ -265,7 +265,7 @@ SceneData Scene::teapot() {
 	glm::mat4 model(1.0f);
 	model = glm::translate(model, glm::vec3(0.0f, -1.4f, -3.0f));
 	model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0, 1, 0));
-	model = glm::scale(model, glm::vec3(0.4f));
+	model = glm::scale(model, glm::vec3(0.3f));
 
 	std::vector<std::shared_ptr<Hittable> > modelVertices =
 			loadModel(
