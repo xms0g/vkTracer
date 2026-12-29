@@ -10,7 +10,7 @@
 #include "buffer.hpp"
 #include "pipelineBuilder.hpp"
 #include "swapchain.hpp"
-#include "../../config/config.hpp"
+#include "denoiser.hpp"
 
 enum class QueueType { Graphics, Compute };
 
@@ -31,6 +31,11 @@ public:
 	void submit();
 
 	void presentFrame();
+
+	void denoise();
+
+	[[nodiscard]]
+	bool frameIsReady() const;
 
 	void waitIdle() const;
 
@@ -67,6 +72,8 @@ private:
 	void createDescriptorSets();
 
 	void createCommandBuffers();
+
+	void createDenoiser();
 
 	void recordGraphicsCommandBuffer(uint32_t imageIndex);
 
@@ -139,6 +146,12 @@ private:
 	vk::raii::Fence mImageAvaliableFence{nullptr};
 	uint32_t mCurrentTile{};
 	bool mShaderStorageImageInitialized{};
+
+	Denoiser mDenoiser{};
+	Buffer mDenoiseBuffer{};
+	bool mDenoised{false};
+	bool mRenderComplete{false};
+
 	vk::raii::DebugUtilsMessengerEXT mDebugMessenger{nullptr};
 };
 

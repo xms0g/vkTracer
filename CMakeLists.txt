@@ -15,6 +15,9 @@ endif()
 find_package(Vulkan REQUIRED)
 find_program(SLANGC_EXECUTABLE slangc REQUIRED)
 
+set(OpenImageDenoise_DIR "${CMAKE_SOURCE_DIR}/libs/oidn/lib/cmake/OpenImageDenoise")
+find_package(OpenImageDenoise REQUIRED)
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/slangHelpers.cmake)
 
 file(GLOB_RECURSE SRC "src/*")
@@ -33,7 +36,7 @@ add_executable(${PROJECT_NAME} ${SRC} ${STB_IMAGE} ${TINY_OBJ_LOADER})
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${LIBS_INCLUDE_DIRS} ${GLM_INCLUDE_DIRS})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE ${SDL2_LIBRARIES} Vulkan::Vulkan)
+target_link_libraries(${PROJECT_NAME} PRIVATE ${SDL2_LIBRARIES} Vulkan::Vulkan OpenImageDenoise)
 
 add_slang_shader_target(ShaderTarget
         SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/shaders/main.slang"

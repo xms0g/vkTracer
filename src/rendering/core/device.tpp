@@ -1,4 +1,5 @@
 #pragma once
+#include "../../config/config.hpp"
 
 template<QueueType T>
 void Device::submit() {
@@ -8,6 +9,9 @@ void Device::submit() {
 	vk::PipelineStageFlagBits2 stage;
 
 	if constexpr (T == QueueType::Compute) {
+		if (mRenderComplete)
+			return;
+
 		recordComputeCommandBuffer();
 
 		commandBuffer = &mComputeCommandBuffer;
@@ -17,28 +21,29 @@ void Device::submit() {
 
 		mCurrentTile += std::min(TILES_PER_FRAME, TILE_COUNT - mCurrentTile);
 
-		if (mCurrentTile >= TILE_COUNT)
-			mCurrentTile = 0;
+		if (mCurrentTile == TILE_COUNT) {
+			mRenderComplete = true;
+		}
 	} else {
 		recordGraphicsCommandBuffer(mImageIndex);
-		
+
 		commandBuffer = &mGraphicsCommandBuffer;
 		waitValue = mGraphicsWaitValue;
 		signalValue = mGraphicsSignalValue;
 		stage = vk::PipelineStageFlagBits2::eFragmentShader;
 	}
 
-	vk::SemaphoreSubmitInfo wait{
+	const vk::SemaphoreSubmitInfo wait{
 		.semaphore = *mSemaphore,
 		.value = waitValue,
 		.stageMask = stage
 	};
 
-	vk::CommandBufferSubmitInfo command{
+	const vk::CommandBufferSubmitInfo command{
 		.commandBuffer = ***commandBuffer
 	};
 
-	vk::SemaphoreSubmitInfo signal{
+	const vk::SemaphoreSubmitInfo signal{
 		.semaphore = *mSemaphore,
 		.value = signalValue,
 		.stageMask = vk::PipelineStageFlagBits2::eAllCommands
@@ -47,14 +52,11 @@ void Device::submit() {
 	const vk::SubmitInfo2 submitInfo{
 		.waitSemaphoreInfoCount = 1,
 		.pWaitSemaphoreInfos = &wait,
-
 		.commandBufferInfoCount = 1,
 		.pCommandBufferInfos = &command,
-
 		.signalSemaphoreInfoCount = 1,
 		.pSignalSemaphoreInfos = &signal
 	};
 
 	mQueue.submit2(submitInfo);
 }
-

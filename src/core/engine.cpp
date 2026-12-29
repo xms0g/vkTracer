@@ -30,6 +30,12 @@ void Engine::run() {
 
 		mDevice->prepareFrame();
 		mDevice->submit<QueueType::Compute>();
+
+
+		if (mDevice->frameIsReady()) {
+			mDevice->denoise();
+		}
+
 		mDevice->submit<QueueType::Graphics>();
 		mDevice->presentFrame();
 	}

@@ -43,6 +43,7 @@ void Device::init() {
 		createPipelines();
 		createCommandPool();
 		createShaderStorageImage();
+		createDenoiser();
 		createShaderStorageBuffers();
 		createTextureImage(TEXTURE_PATH);
 		createSamplers();
@@ -65,9 +66,15 @@ void Device::prepareFrame() {
 
 	mDevice.resetFences(*mImageAvaliableFence);
 
-	mComputeWaitValue = mTimelineValue;
-	mComputeSignalValue = ++mTimelineValue;
-	mGraphicsWaitValue = mComputeSignalValue;
+	if (!mRenderComplete) {
+		mComputeWaitValue = mTimelineValue;
+		mComputeSignalValue = ++mTimelineValue;
+		mGraphicsWaitValue = mComputeSignalValue;
+	} else {
+		// No compute submission this frame.
+		mGraphicsWaitValue = mTimelineValue;
+	}
+
 	mGraphicsSignalValue = ++mTimelineValue;
 }
 
@@ -102,6 +109,124 @@ void Device::presentFrame() {
 		// There are no other success codes than eSuccess; on any error code, presentKHR already threw an exception.
 		assert(result == vk::Result::eSuccess);
 	}
+}
+
+void Device::denoise() {
+	constexpr size_t pixelCount = static_cast<size_t>(WIDTH) * HEIGHT;
+    constexpr vk::DeviceSize size = pixelCount * 4 * sizeof(float);
+
+	constexpr vk::BufferImageCopy region{
+        .bufferOffset = 0,
+        .bufferRowLength = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource = {
+            .aspectMask = vk::ImageAspectFlagBits::eColor,
+            .mipLevel = 0,
+            .baseArrayLayer = 0,
+            .layerCount = 1
+        },
+        .imageOffset = {0, 0, 0},
+        .imageExtent = {WIDTH, HEIGHT, 1}
+    };
+
+    // GPU -> CPU
+    {
+        const auto cmd = beginSingleTimeCommands();
+
+        Image::transitionImageLayout(
+            **mShaderStorageImage,
+            vk::PipelineStageFlagBits2::eAllCommands,
+            vk::AccessFlagBits2::eMemoryWrite | vk::AccessFlagBits2::eMemoryRead,
+            vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferRead,
+            vk::ImageLayout::eShaderReadOnlyOptimal,
+            vk::ImageLayout::eTransferSrcOptimal,
+            cmd
+        );
+
+        (*cmd).copyImageToBuffer(
+            **mShaderStorageImage,
+            vk::ImageLayout::eTransferSrcOptimal,
+            **mDenoiseBuffer,
+            region
+        );
+
+        endSingleTimeCommands(cmd);
+    }
+
+    // RGBA -> RGB
+    std::vector<float> pixels(pixelCount * 3);
+
+    {
+        const auto* src = static_cast<const float*>(mDenoiseBuffer.map(size));
+
+        for (size_t i = 0; i < pixelCount; ++i) {
+            pixels[i * 3 + 0] = src[i * 4 + 0];
+            pixels[i * 3 + 1] = src[i * 4 + 1];
+            pixels[i * 3 + 2] = src[i * 4 + 2];
+        }
+
+        mDenoiseBuffer.unmap();
+    }
+
+    // CPU denoising
+    const auto result = mDenoiser.denoise(pixels);
+
+    // RGB -> RGBA
+    {
+        auto* dst = static_cast<float*>(mDenoiseBuffer.map(size));
+
+        for (size_t i = 0; i < pixelCount; ++i) {
+            dst[i * 4 + 0] = result[i * 3 + 0];
+            dst[i * 4 + 1] = result[i * 3 + 1];
+            dst[i * 4 + 2] = result[i * 3 + 2];
+            dst[i * 4 + 3] = 1.0f;
+        }
+
+        mDenoiseBuffer.unmap();
+    }
+
+    // CPU -> GPU
+    {
+        const auto cmd = beginSingleTimeCommands();
+
+        Image::transitionImageLayout(
+            **mShaderStorageImage,
+            vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferRead,
+            vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferWrite,
+            vk::ImageLayout::eTransferSrcOptimal,
+            vk::ImageLayout::eTransferDstOptimal,
+            cmd
+        );
+
+        (*cmd).copyBufferToImage(
+            **mDenoiseBuffer,
+            **mShaderStorageImage,
+            vk::ImageLayout::eTransferDstOptimal,
+            region
+        );
+
+        Image::transitionImageLayout(
+            **mShaderStorageImage,
+            vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferWrite,
+            vk::PipelineStageFlagBits2::eFragmentShader,
+            vk::AccessFlagBits2::eShaderSampledRead,
+            vk::ImageLayout::eTransferDstOptimal,
+            vk::ImageLayout::eShaderReadOnlyOptimal,
+            cmd
+        );
+
+        endSingleTimeCommands(cmd);
+    }
+
+    mDenoised = true;
+}
+
+bool Device::frameIsReady() const {
+	return mRenderComplete && !mDenoised;
 }
 
 void Device::waitIdle() const {
@@ -439,9 +564,12 @@ void Device::createShaderStorageImage() {
 			.height = HEIGHT,
 			.mipLevels = 1,
 			.numSamples = vk::SampleCountFlagBits::e1,
-			.format = vk::Format::eR8G8B8A8Unorm,
+			.format = vk::Format::eR32G32B32A32Sfloat,
 			.tiling = vk::ImageTiling::eOptimal,
-			.usage = vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled,
+			.usage = vk::ImageUsageFlagBits::eStorage |
+			         vk::ImageUsageFlagBits::eSampled |
+			         vk::ImageUsageFlagBits::eTransferSrc |
+			         vk::ImageUsageFlagBits::eTransferDst,
 			.properties = vk::MemoryPropertyFlagBits::eDeviceLocal
 		});
 }
@@ -564,6 +692,22 @@ void Device::createDescriptorSets() {
 void Device::createCommandBuffers() {
 	mGraphicsCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
 	mComputeCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
+}
+
+void Device::createDenoiser() {
+	mDenoiser = Denoiser(WIDTH, HEIGHT);
+
+	constexpr vk::DeviceSize size = static_cast<vk::DeviceSize>(WIDTH) * HEIGHT * 4 * sizeof(float);
+
+	mDenoiseBuffer = Buffer{
+		size,
+		mDevice,
+		mPhysicalDevice,
+		vk::BufferUsageFlagBits::eTransferSrc |
+		vk::BufferUsageFlagBits::eTransferDst,
+		vk::MemoryPropertyFlagBits::eHostVisible |
+		vk::MemoryPropertyFlagBits::eHostCoherent
+	};
 }
 
 void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
