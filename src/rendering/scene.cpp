@@ -230,7 +230,7 @@ SceneData Scene::teapot() {
 		glm::vec3(0.0f, 3.0f, 0.0f),
 		Material{
 			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
-			.type = MaterialType::Lambertian,
+			.type = MaterialType::Metal,
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
@@ -263,31 +263,21 @@ SceneData Scene::teapot() {
 		}));
 
 	glm::mat4 model(1.0f);
-	model = glm::translate(model, glm::vec3(0.5f, -1.4f, -3.0f));
+	model = glm::translate(model, glm::vec3(0.0f, -1.4f, -3.0f));
 	model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0, 1, 0));
-	model = glm::scale(model, glm::vec3(0.3f));
+	model = glm::scale(model, glm::vec3(0.4f));
 
 	std::vector<std::shared_ptr<Hittable> > modelVertices =
 			loadModel(
 				fs::path("assets/teapot.obj"),
 				model,
 				Material{
-					.texture = {.color = glm::vec3(0.73f, 0.34f, 0.54f), .type = TextureType::SolidColor},
+					.texture = {.color = glm::vec3(0.43f, 0.34f, 0.74f), .type = TextureType::SolidColor},
 					.type = MaterialType::Lambertian,
 				});
 
-	auto box = Quad::box(
-		glm::vec3(-1.1f, -1.5f, -4.4f), // min corner (on floor, back-left)
-		glm::vec3(-0.2f, 0.3f, -3.5f), // max corner (0.9 wide x 1.8 tall x 0.9 deep)
-		20.0f,
-		Material{
-			.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
-			.type = MaterialType::Lambertian
-		});
-
 	std::vector<std::shared_ptr<Hittable> > hittables = spheres;
 	hittables.insert(hittables.end(), cornellBox.begin(), cornellBox.end());
-	hittables.insert(hittables.end(), box.begin(), box.end());
 	hittables.insert(hittables.end(), volumes.begin(), volumes.end());
 	hittables.insert(hittables.end(), modelVertices.begin(), modelVertices.end());
 
@@ -295,7 +285,7 @@ SceneData Scene::teapot() {
 	return {
 		.bvh = bvh,
 		.sphereCount = spheres.size(),
-		.quadCount = cornellBox.size() + box.size(),
+		.quadCount = cornellBox.size(),
 		.volumeCount = volumes.size(),
 		.triangleCount = modelVertices.size(),
 	};

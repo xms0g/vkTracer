@@ -24,15 +24,44 @@ Ray generation, intersection tests, material scattering, and pixel sampling are 
 - Texture mapping
 - Gamma correction
 - Intel Open Image Denoise (OIDN) integration
+
+## Architecture
+
+vkTracer uses a compute-driven rendering architecture built around Vulkan, separating GPU path tracing, image accumulation, denoising, and final presentation.
+
+### GPU Path Tracing
+- Ray generation and pixel sampling are performed in compute shaders.
+- BVH-based intersection testing supports spheres, quads, triangles, and volumes.
+- Material scattering handles Lambertian, metallic, and dielectric surfaces.
+- Monte Carlo integration and importance sampling drive light transport.
+
+### Progressive Accumulation
+- Samples are accumulated in a floating-point storage image.
+- Tile-based dispatch distributes workloads across 8×8 compute workgroups.
+- Progressive accumulation improves image convergence over successive iterations.
+
+### Denoising
+- Intel Open Image Denoise (OIDN) provides optional image denoising.
+- The accumulated GPU image is transferred for CPU-side denoising.
+
+### Synchronization and Presentation
+- Timeline semaphores coordinate compute and graphics workloads.
+- Vulkan dynamic rendering handles final image presentation.
+- A fullscreen triangle displays the rendered image through the swapchain.
+
 ## Tech Stack
-- **C++23** — Core rendering architecture
-- **Vulkan 1.4** — GPU compute and image presentation
-- **Vulkan-Hpp** — RAII-based Vulkan resource management
-- **Slang** — GPU shader programming
-- **SDL2** — Window management
-- **GLM** — Mathematics and linear algebra
-- **Intel Open Image Denoise (OIDN)** — Image denoising
-- **CMake** — Build system
+
+| | |
+  |-|-|
+  | **Graphics API** | Vulkan 1.4 via Vulkan-Hpp|
+  | **Shaders** | [Slang](https://shader-slang.com/) → SPIR-V 1.4 |
+  | **Windowing** | SDL2 |
+  | **Math** | GLM |
+| **Denoiser** | Intel Open Image Denoise (OIDN) |
+| **Model loading** | tiny_obj_loader|
+  | **Texture loading** | stb_image (JPG/PNG, HDR) |
+  | **Build system** | CMake 3.23 |
+  | **Compiler** | Clang C++23 |
 
 ## Screenshots
 
