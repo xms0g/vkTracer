@@ -14,4 +14,9 @@ struct SceneData {
 
 namespace Scene {
 SceneData box();
+
+SceneData teapot();
+
+SceneData suzanne();
+
 }
