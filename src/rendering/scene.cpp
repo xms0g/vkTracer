@@ -162,10 +162,12 @@ SceneData Scene::box() {
 	model = glm::scale(model, glm::vec3(0.3f));
 
 	std::vector<std::shared_ptr<Hittable> > modelVertices = {
-		std::make_shared<Triangle>(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f), Material{
-			                           .texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
-			                           .type = MaterialType::Lambertian
-		                           })
+		std::make_shared<Triangle>(
+			glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(0.0f),
+			Material{
+				.texture = {.color = glm::vec3(0.73f), .type = TextureType::SolidColor},
+				.type = MaterialType::Lambertian
+			})
 	};
 
 	std::vector<std::shared_ptr<Hittable> > hittables = spheres;
@@ -234,11 +236,11 @@ SceneData Scene::teapot() {
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
-		glm::vec3(0.3f, 1.49f, -2.5f),
-		glm::vec3(-0.7f, 0.0f, 0.0f),
+		glm::vec3(-1.49f, 0.0f, -2.5f),
+		glm::vec3(0.0f, -0.7f, 0.0f),
 		glm::vec3(0.0f, 0.0f, -0.5f),
 		Material{
-			.texture = {.color = glm::vec3(5.0f), .type = TextureType::SolidColor},
+			.texture = {.color = glm::vec3(15.0f), .type = TextureType::SolidColor},
 			.type = MaterialType::DiffuseLight,
 		}));
 
