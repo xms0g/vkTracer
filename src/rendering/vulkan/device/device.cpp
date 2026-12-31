@@ -23,13 +23,25 @@
 #include "../../../core/window.hpp"
 #include "../../../io/filesystem.hpp"
 
-Device::Device(Window& window)
+Vulkan::Device::Device(Window& window)
 	: mWindow(window) {
 }
 
-Device::~Device() = default;
+Vulkan::Device::~Device() = default;
 
-void Device::init() {
+vk::raii::PhysicalDevice& Vulkan::Device::physicalDevice() {
+	return mPhysicalDevice;
+}
+
+vk::raii::Device& Vulkan::Device::device() {
+	return mDevice;
+}
+
+Image& Vulkan::Device::image() {
+	return mShaderStorageImage;
+}
+
+void Vulkan::Device::init() {
 	try {
 		createInstance();
 		setupDebugMessenger();
@@ -41,7 +53,6 @@ void Device::init() {
 		createPipelines();
 		createCommandPool();
 		createShaderStorageImage();
-		createDenoiser();
 		createShaderStorageBuffers();
 		createTextureImage(TEXTURE_PATH);
 		createSamplers();
@@ -54,7 +65,7 @@ void Device::init() {
 	}
 }
 
-void Device::prepareFrame() {
+void Vulkan::Device::prepareFrame() {
 	mImageIndex = mSwapchain.acquireNextImage(mImageAvaliableFence);
 
 	auto fenceResult = mDevice.waitForFences(*mImageAvaliableFence, vk::True, UINT64_MAX);
@@ -76,7 +87,7 @@ void Device::prepareFrame() {
 	mGraphicsSignalValue = ++mTimelineValue;
 }
 
-void Device::presentFrame() {
+void Vulkan::Device::presentFrame() {
 	// Present the image (wait for graphics to finish)
 	const vk::SemaphoreWaitInfo waitInfo{
 		.semaphoreCount = 1,
@@ -109,129 +120,33 @@ void Device::presentFrame() {
 	}
 }
 
-void Device::denoise() {
-	constexpr size_t pixelCount = static_cast<size_t>(WIDTH) * HEIGHT;
-    constexpr vk::DeviceSize size = pixelCount * 4 * sizeof(float);
-
-	constexpr vk::BufferImageCopy region{
-        .bufferOffset = 0,
-        .bufferRowLength = 0,
-        .bufferImageHeight = 0,
-        .imageSubresource = {
-            .aspectMask = vk::ImageAspectFlagBits::eColor,
-            .mipLevel = 0,
-            .baseArrayLayer = 0,
-            .layerCount = 1
-        },
-        .imageOffset = {0, 0, 0},
-        .imageExtent = {WIDTH, HEIGHT, 1}
-    };
-
-    // GPU -> CPU
-    {
-        const auto cmd = beginSingleTimeCommands();
-
-        Image::transitionImageLayout(
-            **mShaderStorageImage,
-            vk::PipelineStageFlagBits2::eAllCommands,
-            vk::AccessFlagBits2::eMemoryWrite | vk::AccessFlagBits2::eMemoryRead,
-            vk::PipelineStageFlagBits2::eTransfer,
-            vk::AccessFlagBits2::eTransferRead,
-            vk::ImageLayout::eShaderReadOnlyOptimal,
-            vk::ImageLayout::eTransferSrcOptimal,
-            cmd
-        );
-
-        (*cmd).copyImageToBuffer(
-            **mShaderStorageImage,
-            vk::ImageLayout::eTransferSrcOptimal,
-            **mDenoiseBuffer,
-            region
-        );
-
-        endSingleTimeCommands(cmd);
-    }
-
-    // RGBA -> RGB
-    std::vector<float> pixels(pixelCount * 3);
-
-    {
-        const auto* src = static_cast<const float*>(mDenoiseBuffer.map(size));
-
-        for (size_t i = 0; i < pixelCount; ++i) {
-            pixels[i * 3 + 0] = src[i * 4 + 0];
-            pixels[i * 3 + 1] = src[i * 4 + 1];
-            pixels[i * 3 + 2] = src[i * 4 + 2];
-        }
-
-        mDenoiseBuffer.unmap();
-    }
-
-    // CPU denoising
-    const auto result = mDenoiser.denoise(pixels);
-
-    // RGB -> RGBA
-    {
-        auto* dst = static_cast<float*>(mDenoiseBuffer.map(size));
-
-        for (size_t i = 0; i < pixelCount; ++i) {
-            dst[i * 4 + 0] = result[i * 3 + 0];
-            dst[i * 4 + 1] = result[i * 3 + 1];
-            dst[i * 4 + 2] = result[i * 3 + 2];
-            dst[i * 4 + 3] = 1.0f;
-        }
-
-        mDenoiseBuffer.unmap();
-    }
-
-    // CPU -> GPU
-    {
-        const auto cmd = beginSingleTimeCommands();
-
-        Image::transitionImageLayout(
-            **mShaderStorageImage,
-            vk::PipelineStageFlagBits2::eTransfer,
-            vk::AccessFlagBits2::eTransferRead,
-            vk::PipelineStageFlagBits2::eTransfer,
-            vk::AccessFlagBits2::eTransferWrite,
-            vk::ImageLayout::eTransferSrcOptimal,
-            vk::ImageLayout::eTransferDstOptimal,
-            cmd
-        );
-
-        (*cmd).copyBufferToImage(
-            **mDenoiseBuffer,
-            **mShaderStorageImage,
-            vk::ImageLayout::eTransferDstOptimal,
-            region
-        );
-
-        Image::transitionImageLayout(
-            **mShaderStorageImage,
-            vk::PipelineStageFlagBits2::eTransfer,
-            vk::AccessFlagBits2::eTransferWrite,
-            vk::PipelineStageFlagBits2::eFragmentShader,
-            vk::AccessFlagBits2::eShaderSampledRead,
-            vk::ImageLayout::eTransferDstOptimal,
-            vk::ImageLayout::eShaderReadOnlyOptimal,
-            cmd
-        );
-
-        endSingleTimeCommands(cmd);
-    }
-
-    mDenoised = true;
+bool Vulkan::Device::frameIsReady() const {
+	return mRenderComplete;
 }
 
-bool Device::frameIsReady() const {
-	return mRenderComplete && !mDenoised;
-}
-
-void Device::waitIdle() const {
+void Vulkan::Device::waitIdle() const {
 	mDevice.waitIdle();
 }
 
-void Device::getPhysicalDevice() {
+CommandBuffer Vulkan::Device::beginSingleTimeCommands() const {
+	auto commandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
+
+	constexpr vk::CommandBufferBeginInfo beginInfo{.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit};
+	(*commandBuffer).begin(beginInfo);
+
+	return commandBuffer;
+}
+
+void Vulkan::Device::endSingleTimeCommands(const CommandBuffer& commandBuffer) const {
+	(*commandBuffer).end();
+
+	const vk::SubmitInfo submitInfo{.commandBufferCount = 1, .pCommandBuffers = &**commandBuffer};
+
+	mQueue.submit(submitInfo, nullptr);
+	mQueue.waitIdle();
+}
+
+void Vulkan::Device::getPhysicalDevice() {
 	const auto physicalDevices = mInstance.enumeratePhysicalDevices();
 
 	if (physicalDevices.empty()) {
@@ -246,7 +161,7 @@ void Device::getPhysicalDevice() {
 	}
 }
 
-void Device::createInstance() {
+void Vulkan::Device::createInstance() {
 	constexpr vk::ApplicationInfo appInfo{
 		.pApplicationName = "Vk Tracer",
 		.applicationVersion = VK_MAKE_VERSION(1, 0, 0),
@@ -308,7 +223,7 @@ void Device::createInstance() {
 	mInstance = vk::raii::Instance(mContext, createInfo);
 }
 
-void Device::setupDebugMessenger() {
+void Vulkan::Device::setupDebugMessenger() {
 	if constexpr (!enableValidationLayers) {
 		return;
 	}
@@ -333,7 +248,7 @@ void Device::setupDebugMessenger() {
 	mDebugMessenger = mInstance.createDebugUtilsMessengerEXT(debugUtilsMessengerCreateInfoEXT);
 }
 
-void Device::createSurface() {
+void Vulkan::Device::createSurface() {
 	VkSurfaceKHR surface;
 
 	if (!SDL_Vulkan_CreateSurface(&*mWindow, *mInstance, &surface)) {
@@ -343,7 +258,7 @@ void Device::createSurface() {
 	mSurface = vk::raii::SurfaceKHR(mInstance, surface);
 }
 
-void Device::createLogicalDevice() {
+void Vulkan::Device::createLogicalDevice() {
 	const std::vector<vk::QueueFamilyProperties> queueFamilyProperties = mPhysicalDevice.getQueueFamilyProperties();
 
 	for (uint32_t i = 0; i < queueFamilyProperties.size(); ++i) {
@@ -392,11 +307,11 @@ void Device::createLogicalDevice() {
 	mQueue = vk::raii::Queue(mDevice, mQueueIndex, 0);
 }
 
-void Device::createSwapchain() {
+void Vulkan::Device::createSwapchain() {
 	mSwapchain = Swapchain(mSurface, mDevice, mPhysicalDevice, *mWindow);
 }
 
-void Device::createDescriptorSetLayout() {
+void Vulkan::Device::createDescriptorSetLayout() {
 	mComputeDescriptorSetLayout = DescriptorSetLayout(mDevice);
 	mComputeDescriptorSetLayout
 			.addBinding(
@@ -421,7 +336,7 @@ void Device::createDescriptorSetLayout() {
 			.build();
 }
 
-void Device::createPipelines() {
+void Vulkan::Device::createPipelines() {
 	PipelineBuilder builder{mDevice};
 	Shader shader{mDevice, std::string(SHADER_BINARY_DIR) + SHADER_NAME};
 
@@ -441,14 +356,14 @@ void Device::createPipelines() {
 		sizeof(ComputePushConstants));
 }
 
-void Device::createCommandPool() {
+void Vulkan::Device::createCommandPool() {
 	mCommandPool = CommandPool(
 		mDevice,
 		mQueueIndex,
 		vk::CommandPoolCreateFlagBits::eResetCommandBuffer);
 }
 
-void Device::createDescriptorPool() {
+void Vulkan::Device::createDescriptorPool() {
 	mDescriptorPool = DescriptorPool(mDevice);
 	mDescriptorPool
 			.addMaxSets(3)
@@ -458,7 +373,7 @@ void Device::createDescriptorPool() {
 			.build();
 }
 
-void Device::createShaderStorageBuffers() {
+void Vulkan::Device::createShaderStorageBuffers() {
 	std::vector<GPUSphere> gpuSpheres;
 	std::vector<GPUQuad> gpuQuads;
 	std::vector<GPUVolume> gpuVolumes;
@@ -553,7 +468,7 @@ void Device::createShaderStorageBuffers() {
 	mLightAddress = BVHNode::getLightAddress();
 }
 
-void Device::createShaderStorageImage() {
+void Vulkan::Device::createShaderStorageImage() {
 	mShaderStorageImage = Image(
 		mDevice,
 		mPhysicalDevice,
@@ -572,7 +487,7 @@ void Device::createShaderStorageImage() {
 		});
 }
 
-void Device::createTextureImage(const std::string_view path) {
+void Vulkan::Device::createTextureImage(const std::string_view path) {
 	int32_t texWidth, texHeight, texChannels;
 	void* pixels = stbi_load(fs::path(path.data()).c_str(), &texWidth, &texHeight, &texChannels, STBI_rgb_alpha);
 
@@ -617,7 +532,7 @@ void Device::createTextureImage(const std::string_view path) {
 		static_cast<uint32_t>(texHeight));
 }
 
-void Device::createSamplers() {
+void Vulkan::Device::createSamplers() {
 	const vk::PhysicalDeviceProperties properties = mPhysicalDevice.getProperties();
 	const vk::SamplerCreateInfo textureSamplerInfo{
 		.magFilter = vk::Filter::eLinear,
@@ -655,7 +570,7 @@ void Device::createSamplers() {
 	mSamplers.emplace_back(mDevice, textureSamplerInfo);
 }
 
-void Device::createDescriptorSets() {
+void Vulkan::Device::createDescriptorSets() {
 	const DescriptorSetAllocator allocator(mDevice, mDescriptorPool);
 	mComputeDescriptorSets = allocator.allocate(1, **mComputeDescriptorSetLayout);
 	mGraphicsDescriptorSets = allocator.allocate(1, **mGraphicsDescriptorSetLayout);
@@ -687,28 +602,12 @@ void Device::createDescriptorSets() {
 	writer.update();
 }
 
-void Device::createCommandBuffers() {
+void Vulkan::Device::createCommandBuffers() {
 	mGraphicsCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
 	mComputeCommandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
 }
 
-void Device::createDenoiser() {
-	mDenoiser = Denoiser(WIDTH, HEIGHT);
-
-	constexpr vk::DeviceSize size = static_cast<vk::DeviceSize>(WIDTH) * HEIGHT * 4 * sizeof(float);
-
-	mDenoiseBuffer = Buffer{
-		size,
-		mDevice,
-		mPhysicalDevice,
-		vk::BufferUsageFlagBits::eTransferSrc |
-		vk::BufferUsageFlagBits::eTransferDst,
-		vk::MemoryPropertyFlagBits::eHostVisible |
-		vk::MemoryPropertyFlagBits::eHostCoherent
-	};
-}
-
-void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
+void Vulkan::Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
 	const auto& cmd = mGraphicsCommandBuffer;
 	(*cmd).reset();
 	(*cmd).begin({});
@@ -775,7 +674,7 @@ void Device::recordGraphicsCommandBuffer(const uint32_t imageIndex) {
 	(*cmd).end();
 }
 
-void Device::recordComputeCommandBuffer() {
+void Vulkan::Device::recordComputeCommandBuffer() {
 	const auto& cmd = mComputeCommandBuffer;
 	(*cmd).reset();
 	(*cmd).begin({});
@@ -841,7 +740,7 @@ void Device::recordComputeCommandBuffer() {
 	(*cmd).end();
 }
 
-void Device::createSyncObjects() {
+void Vulkan::Device::createSyncObjects() {
 	constexpr vk::SemaphoreTypeCreateInfo semaphoreType{
 		.semaphoreType = vk::SemaphoreType::eTimeline,
 		.initialValue = 0
@@ -853,7 +752,7 @@ void Device::createSyncObjects() {
 	mImageAvaliableFence = vk::raii::Fence(mDevice, fenceInfo);
 }
 
-void Device::copyBuffer(const Buffer& srcBuffer, const Buffer& dstBuffer, const vk::DeviceSize size) const {
+void Vulkan::Device::copyBuffer(const Buffer& srcBuffer, const Buffer& dstBuffer, const vk::DeviceSize size) const {
 	const auto cmd = beginSingleTimeCommands();
 	(*cmd).copyBuffer(
 		**srcBuffer,
@@ -862,10 +761,10 @@ void Device::copyBuffer(const Buffer& srcBuffer, const Buffer& dstBuffer, const 
 	endSingleTimeCommands(cmd);
 }
 
-void Device::copyBufferToImage(const Buffer& srcBuffer,
-                               const Image& dstImage,
-                               const uint32_t width,
-                               const uint32_t height) const {
+void Vulkan::Device::copyBufferToImage(const Buffer& srcBuffer,
+                                       const Image& dstImage,
+                                       const uint32_t width,
+                                       const uint32_t height) const {
 	const auto cmd = beginSingleTimeCommands();
 
 	Image::transitionImageLayout(
@@ -911,25 +810,7 @@ void Device::copyBufferToImage(const Buffer& srcBuffer,
 	endSingleTimeCommands(cmd);
 }
 
-CommandBuffer Device::beginSingleTimeCommands() const {
-	auto commandBuffer = CommandBuffer(mDevice, mCommandPool, vk::CommandBufferLevel::ePrimary);
-
-	constexpr vk::CommandBufferBeginInfo beginInfo{.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit};
-	(*commandBuffer).begin(beginInfo);
-
-	return commandBuffer;
-}
-
-void Device::endSingleTimeCommands(const CommandBuffer& commandBuffer) const {
-	(*commandBuffer).end();
-
-	const vk::SubmitInfo submitInfo{.commandBufferCount = 1, .pCommandBuffers = &**commandBuffer};
-
-	mQueue.submit(submitInfo, nullptr);
-	mQueue.waitIdle();
-}
-
-std::vector<const char*> Device::getRequiredInstanceExtensions() const {
+std::vector<const char*> Vulkan::Device::getRequiredInstanceExtensions() const {
 	uint32_t extensionCount = 0;
 
 	if (!SDL_Vulkan_GetInstanceExtensions(&*mWindow, &extensionCount, nullptr)) {
@@ -949,16 +830,16 @@ std::vector<const char*> Device::getRequiredInstanceExtensions() const {
 	return extensions;
 }
 
-vk::Bool32 Device::debugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT severity,
-                                 const vk::DebugUtilsMessageTypeFlagsEXT type,
-                                 const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
-                                 void* pUserData) {
+vk::Bool32 Vulkan::Device::debugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT severity,
+                                         const vk::DebugUtilsMessageTypeFlagsEXT type,
+                                         const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
+                                         void* pUserData) {
 	std::cerr << "validation layer: type " << to_string(type) << " msg: " << pCallbackData->pMessage << std::endl;
 
 	return vk::False;
 }
 
-bool Device::checkDeviceSuitable(const vk::raii::PhysicalDevice& phyDevice) {
+bool Vulkan::Device::checkDeviceSuitable(const vk::raii::PhysicalDevice& phyDevice) {
 	// Check if the physicalDevice supports the Vulkan 1.3 API version
 	bool supportsVulkan1_3 = phyDevice.getProperties().apiVersion >= vk::ApiVersion13;
 

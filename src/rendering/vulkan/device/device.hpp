@@ -10,18 +10,26 @@
 #include "../resource/buffer.hpp"
 #include "../pipeline/pipelineBuilder.hpp"
 #include "../swapchain/swapchain.hpp"
-#include "../../denoise/denoiser.hpp"
 
 enum class QueueType { Graphics, Compute };
 
 class DeviceMemory;
 class Window;
 
+namespace Vulkan {
 class Device {
 public:
 	explicit Device(Window& window);
 
 	~Device();
+
+	[[nodiscard]]
+	vk::raii::PhysicalDevice& physicalDevice();
+
+	[[nodiscard]]
+	vk::raii::Device& device();
+
+	Image& image();
 
 	void init();
 
@@ -32,12 +40,15 @@ public:
 
 	void presentFrame();
 
-	void denoise();
-
 	[[nodiscard]]
 	bool frameIsReady() const;
 
 	void waitIdle() const;
+
+	[[nodiscard]]
+	CommandBuffer beginSingleTimeCommands() const;
+
+	void endSingleTimeCommands(const CommandBuffer& commandBuffer) const;
 
 private:
 	// Getters
@@ -73,8 +84,6 @@ private:
 
 	void createCommandBuffers();
 
-	void createDenoiser();
-
 	void recordGraphicsCommandBuffer(uint32_t imageIndex);
 
 	void recordComputeCommandBuffer();
@@ -84,23 +93,18 @@ private:
 	void copyBuffer(const Buffer& srcBuffer, const Buffer& dstBuffer, vk::DeviceSize size) const;
 
 	void copyBufferToImage(const Buffer& srcBuffer,
-	                       const Image& dstImage,
-	                       uint32_t width,
-	                       uint32_t height) const;
-
-	[[nodiscard]]
-	CommandBuffer beginSingleTimeCommands() const;
-
-	void endSingleTimeCommands(const CommandBuffer& commandBuffer) const;
+						   const Image& dstImage,
+						   uint32_t width,
+						   uint32_t height) const;
 
 	// Support Functions
 	[[nodiscard]]
 	std::vector<const char*> getRequiredInstanceExtensions() const;
 
 	static VKAPI_ATTR vk::Bool32 VKAPI_CALL debugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT severity,
-	                                                      vk::DebugUtilsMessageTypeFlagsEXT type,
-	                                                      const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
-	                                                      void* pUserData);
+														  vk::DebugUtilsMessageTypeFlagsEXT type,
+														  const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
+														  void* pUserData);
 
 	static bool checkDeviceSuitable(const vk::raii::PhysicalDevice& phyDevice);
 
@@ -146,13 +150,9 @@ private:
 	vk::raii::Fence mImageAvaliableFence{nullptr};
 	uint32_t mCurrentTile{};
 	bool mShaderStorageImageInitialized{};
-
-	Denoiser mDenoiser{};
-	Buffer mDenoiseBuffer{};
-	bool mDenoised{false};
 	bool mRenderComplete{false};
-
 	vk::raii::DebugUtilsMessengerEXT mDebugMessenger{nullptr};
 };
 
 #include "device.tpp"
+}

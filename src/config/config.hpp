@@ -2,6 +2,7 @@
 #ifndef SHADER_BINARY_DIR
 #define SHADER_BINARY_DIR "shaders/"
 #endif
+
 constexpr auto SHADER_NAME = "main.spv";
 constexpr auto TEXTURE_PATH = "assets/textures/earthmap.jpg";
 

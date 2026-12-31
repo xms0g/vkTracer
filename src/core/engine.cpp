@@ -1,9 +1,9 @@
 #include "engine.hpp"
 #include "window.hpp"
 #include "input.hpp"
-#include "../rendering/vulkan/device/device.hpp"
-#include "../config/config.hpp"
+#include "../rendering/device.hpp"
 #include "../event/eventBus.hpp"
+#include "../config/config.hpp"
 
 Engine::Engine()
 	: mWindow(std::make_unique<Window>()),
@@ -28,16 +28,7 @@ void Engine::run() {
 
 		mWindow->updateFpsCounter(mDeltaTime);
 
-		mDevice->prepareFrame();
-		mDevice->submit<QueueType::Compute>();
-
-
-		if (mDevice->frameIsReady()) {
-			mDevice->denoise();
-		}
-
-		mDevice->submit<QueueType::Graphics>();
-		mDevice->presentFrame();
+		mDevice->submit();
 	}
 	mDevice->waitIdle();
 }

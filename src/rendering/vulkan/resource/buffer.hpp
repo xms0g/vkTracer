@@ -29,7 +29,7 @@ public:
 	const vk::raii::Buffer& operator*() const noexcept { return mBuffer; }
 
 private:
-	vk::DeviceSize mSize;
+	vk::DeviceSize mSize{};
 	vk::raii::Buffer mBuffer{nullptr};
 	DeviceMemory mBufferMemory{};
 	void* mMappedMemory{nullptr};
