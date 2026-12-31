@@ -10,6 +10,8 @@ public:
 
     ~Engine();
 
+	void init() const;
+
     void run();
 
 private:

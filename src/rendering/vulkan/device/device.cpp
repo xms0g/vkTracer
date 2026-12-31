@@ -379,7 +379,7 @@ void Vulkan::Device::createShaderStorageBuffers() {
 	std::vector<GPUVolume> gpuVolumes;
 	std::vector<GPUTriangle> gpuTriangles;
 
-	const auto& [bvh, sphereCount, quadCount, volumeCount, triangleCount] = Scene::teapot();
+	auto [bvh, sphereCount, quadCount, volumeCount, triangleCount] = SceneManager::instance().data();
 
 	const std::vector<vk::DeviceSize> bufferSizes = {
 		sizeof(GPUSphere) * sphereCount,

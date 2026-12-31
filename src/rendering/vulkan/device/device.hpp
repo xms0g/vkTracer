@@ -29,6 +29,7 @@ public:
 	[[nodiscard]]
 	vk::raii::Device& device();
 
+	[[nodiscard]]
 	Image& image();
 
 	void init();

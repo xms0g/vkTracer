@@ -12,11 +12,26 @@ struct SceneData {
 	size_t triangleCount;
 };
 
-namespace Scene {
-SceneData box();
+class SceneManager {
+public:
+	SceneManager(const SceneManager&) = delete;
 
-SceneData teapot();
+	SceneManager& operator=(const SceneManager&) = delete;
 
-SceneData suzanne();
+	static SceneManager& instance();
 
-}
+	SceneData& data();
+
+	void box();
+
+	void teapot();
+
+	void suzanne();
+
+private:
+	SceneManager() = default;
+
+	~SceneManager() = default;
+
+	SceneData mData;
+};

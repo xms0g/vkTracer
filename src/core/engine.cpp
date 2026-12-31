@@ -9,6 +9,11 @@ Engine::Engine()
 	: mWindow(std::make_unique<Window>()),
 	  mDevice(std::make_unique<Device>(*mWindow)),
 	  mEventBus(std::make_unique<EventBus>()) {
+}
+
+Engine::~Engine() = default;
+
+void Engine::init() const {
 	try {
 		mWindow->init("Vk Tracer", WIDTH, HEIGHT);
 		mDevice->init();
@@ -16,8 +21,6 @@ Engine::Engine()
 		throw std::runtime_error(e.what());
 	}
 }
-
-Engine::~Engine() = default;
 
 void Engine::run() {
 	while (isRunning) {
@@ -30,5 +33,6 @@ void Engine::run() {
 
 		mDevice->submit();
 	}
+
 	mDevice->waitIdle();
 }

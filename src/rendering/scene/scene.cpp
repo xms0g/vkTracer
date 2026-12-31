@@ -60,7 +60,16 @@ static std::vector<std::shared_ptr<Hittable> > loadModel(const std::string_view 
 	return triangles;
 }
 
-SceneData Scene::box() {
+SceneManager& SceneManager::instance() {
+	static SceneManager instance;
+	return instance;
+}
+
+SceneData& SceneManager::data() {
+	return mData;
+}
+
+void SceneManager::box() {
 	std::vector<std::shared_ptr<Hittable> > cornellBox;
 
 	// Right
@@ -177,7 +186,7 @@ SceneData Scene::box() {
 	hittables.insert(hittables.end(), modelVertices.begin(), modelVertices.end());
 
 	const auto bvh = std::make_shared<BVHNode>(hittables, 0, hittables.size());
-	return {
+	mData = {
 		.bvh = bvh,
 		.sphereCount = spheres.size(),
 		.quadCount = cornellBox.size() + box.size(),
@@ -186,7 +195,7 @@ SceneData Scene::box() {
 	};
 }
 
-SceneData Scene::teapot() {
+void SceneManager::teapot() {
 	std::vector<std::shared_ptr<Hittable> > cornellBox;
 
 	// Right
@@ -284,7 +293,7 @@ SceneData Scene::teapot() {
 	hittables.insert(hittables.end(), modelVertices.begin(), modelVertices.end());
 
 	const auto bvh = std::make_shared<BVHNode>(hittables, 0, hittables.size());
-	return {
+	mData = {
 		.bvh = bvh,
 		.sphereCount = spheres.size(),
 		.quadCount = cornellBox.size(),
@@ -293,7 +302,7 @@ SceneData Scene::teapot() {
 	};
 }
 
-SceneData Scene::suzanne() {
+void SceneManager::suzanne() {
 	std::vector<std::shared_ptr<Hittable> > cornellBox;
 
 	// Right
@@ -403,7 +412,7 @@ SceneData Scene::suzanne() {
 	hittables.insert(hittables.end(), modelVertices.begin(), modelVertices.end());
 
 	const auto bvh = std::make_shared<BVHNode>(hittables, 0, hittables.size());
-	return {
+	mData = {
 		.bvh = bvh,
 		.sphereCount = spheres.size(),
 		.quadCount = cornellBox.size() + box.size(),
