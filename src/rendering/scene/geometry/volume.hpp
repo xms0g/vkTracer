@@ -1,7 +1,7 @@
 #pragma once
-#include "aabb.hpp"
 #include "hittable.hpp"
-#include "material.hpp"
+#include "../acceleration/aabb.hpp"
+#include "../material/material.hpp"
 
 struct alignas(16) GPUVolume {
 	Material mat;

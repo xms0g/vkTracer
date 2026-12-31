@@ -1,9 +1,9 @@
 #pragma once
 #include <memory>
 #include <glm/glm.hpp>
-#include "aabb.hpp"
 #include "hittable.hpp"
-#include "material.hpp"
+#include "../acceleration/aabb.hpp"
+#include "../material/material.hpp"
 
 struct GPUQuad {
 	glm::vec4 Q;

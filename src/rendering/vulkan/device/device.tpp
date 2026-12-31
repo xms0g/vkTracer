@@ -1,5 +1,5 @@
 #pragma once
-#include "../../config/config.hpp"
+#include "../../../config/config.hpp"
 
 template<QueueType T>
 void Device::submit() {

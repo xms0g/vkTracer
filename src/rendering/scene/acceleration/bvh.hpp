@@ -2,7 +2,7 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include "aabb.hpp"
-#include "hittable.hpp"
+#include "../geometry/hittable.hpp"
 
 struct GPUVolume;
 struct GPUQuad;

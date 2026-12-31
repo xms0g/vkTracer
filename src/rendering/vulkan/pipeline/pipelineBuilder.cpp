@@ -1,6 +1,6 @@
 #include "pipelineBuilder.hpp"
-#include "swapchain.hpp"
-#include "descriptorSetLayout.hpp"
+#include "../swapchain//swapchain.hpp"
+#include "../descriptor/descriptorSetLayout.hpp"
 
 PipelineBuilder::PipelineBuilder(const vk::raii::Device& device)
 	: mDevice(device) {

@@ -1,5 +1,5 @@
 #include "image.hpp"
-#include "commandBuffer.hpp"
+#include "../command/commandBuffer.hpp"
 
 Image::Image(const vk::raii::Device& device,
              const vk::raii::PhysicalDevice& phyDev,

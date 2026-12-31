@@ -1,4 +1,5 @@
 #pragma once
+#include "../acceleration/aabb.hpp"
 
 enum HittableType : uint32_t {
 	SphereType,

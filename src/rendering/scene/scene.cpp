@@ -1,12 +1,12 @@
 #include "scene.hpp"
 #include <glm/gtc/matrix_transform.hpp>
-#include "quad.hpp"
-#include "triangle.hpp"
-#include "sphere.hpp"
-#include "bvh.hpp"
-#include "volume.hpp"
+#include "geometry/quad.hpp"
+#include "geometry/triangle.hpp"
+#include "geometry/sphere.hpp"
+#include "geometry/volume.hpp"
+#include "acceleration/bvh.hpp"
 #include "tol/tiny_obj_loader.h"
-#include "../io/filesystem.hpp"
+#include "../../io/filesystem.hpp"
 
 static std::vector<std::shared_ptr<Hittable> > loadModel(const std::string_view path,
                                                          const glm::mat4& model,

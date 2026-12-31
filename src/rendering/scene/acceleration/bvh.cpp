@@ -2,10 +2,10 @@
 #include <algorithm>
 #include <cstdint>
 #include <random>
-#include "sphere.hpp"
-#include "quad.hpp"
-#include "triangle.hpp"
-#include "volume.hpp"
+#include "../geometry/sphere.hpp"
+#include "../geometry/quad.hpp"
+#include "../geometry/triangle.hpp"
+#include "../geometry/volume.hpp"
 
 BVHNode::BVHNode(std::vector<std::shared_ptr<Hittable> >& objects, const size_t start, const size_t end) {
 	for (size_t objectIndex = start; objectIndex < end; objectIndex++)

@@ -1,8 +1,8 @@
 #pragma once
 #include <glm/glm.hpp>
 #include "hittable.hpp"
-#include "aabb.hpp"
-#include "material.hpp"
+#include "../acceleration/aabb.hpp"
+#include "../material/material.hpp"
 
 struct GPUSphere {
 	glm::vec4 centerRadius;

@@ -1,16 +1,16 @@
 #pragma once
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
-#include <glm/glm.hpp>
 #include <vulkan/vulkan_raii.hpp>
-#include "commandBuffer.hpp"
-#include "commandPool.hpp"
-#include "descriptorPool.hpp"
-#include "descriptorSetLayout.hpp"
-#include "image.hpp"
-#include "buffer.hpp"
-#include "pipelineBuilder.hpp"
-#include "swapchain.hpp"
-#include "denoiser.hpp"
+#include <glm/glm.hpp>
+#include "../command/commandBuffer.hpp"
+#include "../command//commandPool.hpp"
+#include "../descriptor/descriptorPool.hpp"
+#include "../descriptor/descriptorSetLayout.hpp"
+#include "../resource/image.hpp"
+#include "../resource/buffer.hpp"
+#include "../pipeline/pipelineBuilder.hpp"
+#include "../swapchain/swapchain.hpp"
+#include "../../denoise/denoiser.hpp"
 
 enum class QueueType { Graphics, Compute };
 

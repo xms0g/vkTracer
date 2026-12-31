@@ -1,7 +1,7 @@
 #include "engine.hpp"
 #include "window.hpp"
 #include "input.hpp"
-#include "../rendering/core/device.hpp"
+#include "../rendering/vulkan/device/device.hpp"
 #include "../config/config.hpp"
 #include "../event/eventBus.hpp"
 
