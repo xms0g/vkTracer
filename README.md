@@ -64,20 +64,17 @@ vkTracer uses a compute-driven rendering architecture built around Vulkan, separ
   | **Compiler** | Clang C++23 |
 
 ## Screenshots
-
-<img src="assets/screenshot1.png" alt="Cornell box without denoising" width="400">
-<img src="assets/screenshot.png" alt="Cornell box with denoising" width="400">
-
-**3000** spp without denoising vs **256** spp with denoising
-
 <img src="assets/screenshot2.png" alt="Suzanne" width="450">
 
-**128** spp with denoising
+128 spp with denoising
 
-<img src="assets/screenshot4.png" alt="Utah teapot" width="400">
-<img src="assets/screenshot3.png" alt="Utah teapot" width="400">
+<img src="assets/screenshot1.png" alt="Cornell box without denoising" width="400"><img src="assets/screenshot.png" alt="Cornell box with denoising" width="400">
 
-**16** spp before and after denoising
+3000 spp without denoising vs 256 spp with denoising
+
+<img src="assets/screenshot4.png" alt="Utah teapot" width="400"><img src="assets/screenshot3.png" alt="Utah teapot" width="400">
+
+16 spp before and after denoising
 
 ## License
 
