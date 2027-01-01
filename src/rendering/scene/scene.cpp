@@ -352,8 +352,8 @@ void SceneManager::suzanne() {
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
-		glm::vec3(0.3f, 1.49f, -3.5f),
-		glm::vec3(-0.7f, 0.0f, 0.0f),
+		glm::vec3(-1.49f, 0.0f, -2.5f),
+		glm::vec3(0.0f, -0.7f, 0.0f),
 		glm::vec3(0.0f, 0.0f, -0.5f),
 		Material{
 			.texture = {.color = glm::vec3(15.0f), .type = TextureType::SolidColor},
