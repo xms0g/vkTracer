@@ -352,9 +352,9 @@ void SceneManager::suzanne() {
 		}));
 	// Light
 	cornellBox.emplace_back(std::make_shared<Quad>(
-		glm::vec3(-1.49f, 0.0f, -2.5f),
-		glm::vec3(0.0f, -0.7f, 0.0f),
-		glm::vec3(0.0f, 0.0f, -0.5f),
+		glm::vec3(-1.49f, -1.0f, -2.5f),
+		glm::vec3(0.0f, -0.2f, 0.0f),
+		glm::vec3(0.0f, 0.0f, -0.7f),
 		Material{
 			.texture = {.color = glm::vec3(15.0f), .type = TextureType::SolidColor},
 			.type = MaterialType::DiffuseLight,
@@ -381,7 +381,7 @@ void SceneManager::suzanne() {
 		}));
 
 	glm::mat4 model(1.0f);
-	model = glm::translate(model, glm::vec3(1.8f, -2.7f, -3.9f));
+	model = glm::translate(model, glm::vec3(1.8f, -2.7f, -3.5f));
 	model = glm::rotate(model, glm::radians(10.0f), glm::vec3(0, 1, 0));
 	model = glm::rotate(model, glm::radians(10.0f), glm::vec3(0, 0, 1));
 	model = glm::rotate(model, glm::radians(-45.0f), glm::vec3(1, 0, 0));
