@@ -24,8 +24,8 @@ DenoisePass::DenoisePass(Vulkan::Device& vkDevice) {
 			.baseArrayLayer = 0,
 			.layerCount = 1
 		},
-		.imageOffset = {0, 0, 0},
-		.imageExtent = {WIDTH, HEIGHT, 1}
+		.imageOffset = {.x = 0, .y = 0, .z = 0},
+		.imageExtent = {.width = WIDTH, .height = HEIGHT, .depth = 1}
 	};
 }
 
